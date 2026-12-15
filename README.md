@@ -1,38 +1,20 @@
-# Ramachandran G — Portfolio
+# Ramachandran G — AI & Full-Stack Portfolio
 
-A dark-first,  developer portfolio built with React, TypeScript, Vite, Tailwind CSS v4, Motion, and Lucide React.
+A React and TypeScript portfolio built with Vite, Three.js, Motion and Lucide. Fonts, artwork and assistant data are served locally.
 
-## Run locally
+## Development
 
-```bash
-npm install
-npm run dev
-```
+Run `npm ci`, then `npm run dev`. Open the displayed URL including `/Portfolio/`. Run `npm run build` to type-check and build into `dist/`, then `npm run preview` to inspect the production version. GitHub Pages uses the base path set in `vite.config.ts`.
 
-## Build
+## Content
 
-```bash
-npm run build
-```
+- Update profile links, skills, work, education and certifications in `src/data/portfolio.ts`. Replace `public/resume.pdf` when the résumé changes.
+- Edit the introduction in `src/App.tsx` and the biography in `src/Sections.tsx`.
+- `src/Assistant.tsx` fits a nearest-neighbor classifier to short example questions. It ranks normalized TF-IDF vectors by cosine similarity and returns a prepared answer or a fallback. It has no API key, server or conversation memory. Update the examples and responses alongside the profile, including each project's `queries` field.
+- The contact form in `src/Sections.tsx` sends messages through FormSubmit to `profile.email`. A new recipient may need to confirm their address with FormSubmit before receiving submissions.
 
-## Personalize
+## Three.js artwork
 
-Edit `src/data/portfolio.ts`:
+`src/portrait.ts` samples a mesh, torus knot and sphere into particle clouds. The renderer loads on demand and stops drawing offscreen. The site respects reduced motion and provides manual controls. A static render at `public/portrait.webp` replaces the WebGL scene when necessary.
 
-- email
-- GitHub
-- LinkedIn
-- resume path
-- projects
-- skills
-- education/experience timeline
-
-Put your actual resume at `public/resume.pdf`.
-
-The project deliberately does not invent achievements, statistics, clients, or production metrics.
-
-## Contact form
-
-The contact form uses FormSubmit's AJAX endpoint, so this static GitHub Pages site does not need its own backend server. Submissions are sent to the portfolio email address and the form stays on the page. FormSubmit requires the email address to be confirmed the first time the form is used. See the official documentation: https://formsubmit.co/documentation
-
-The form is configured for `rahulda053@gmail.com` in `src/App.tsx`. If you ever change the portfolio email, update the FormSubmit endpoint there as well.
+The head mesh and still derive from [Infinite, 3D Head Scan by Lee Perry-Smith](https://github.com/mrdoob/three.js/tree/r180/examples/models/gltf/LeePerrySmith), distributed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See [the model credit](public/face-license.txt).

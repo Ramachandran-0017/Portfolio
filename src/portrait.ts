@@ -1,0 +1,262 @@
+import {
+  AdditiveBlending, BufferAttribute, BufferGeometry, Group, LineSegments, Mesh,
+  NormalBlending, OrthographicCamera, Points, Scene, ShaderMaterial, SphereGeometry,
+  TorusKnotGeometry, Vector2, Vector3, WebGLRenderer,
+} from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshSurfaceSampler } from "three/addons/math/MeshSurfaceSampler.js";
+
+export type PortraitOptions = { index: number; paused: boolean; light: boolean };
+
+const vertex = `
+  uniform float time, scale, spread, kind;
+  attribute vec3 seed;
+  varying vec3 tint;
+  varying float alpha;
+  uniform bool light;
+  void main() {
+    vec3 n = normalMatrix * normal;
+    vec3 p = position;
+    float phase = time*.6 + seed.y*64.;
+    float dust = step(.84,seed.x);
+    float stray = dust * pow(seed.z, 4.) * 2.8;
+    float wind = sin(p.y*2. + time*.7 + p.z);
+    if(kind>1.5) {
+      p += normal * (.12*sin(4.*p.x + time)*cos(p.y*4. - time*.6));
+    }
+    p += normal * (stray + spread * (1. + seed.y*4.));
+    p += (stray + spread)*vec3(.35*sin(phase),.3*cos(phase*.7),.4*wind);
+    vec4 view = modelViewMatrix * vec4(p,1.);
+    float x = view.x;
+    float y = view.y;
+    float rim = pow(1. - abs(n.z), 2.);
+    float key = max(0.,dot(n,normalize(vec3(-.65,.66,.34))));
+    float edge = max(0., dot(n,normalize(vec3(.85,.4,-.25))));
+    float pulse = pow(.5+.5*sin(3.*p.y - time*1.7 + p.x*1.1),12.);
+    float glow = .25 + 1.28*key + rim*.78 + .65*edge + .24*pulse;
+    float hue = smoothstep(-2.1,2.25,x - .24*y + wind*.18);
+    vec3 blue = mix(vec3(.13,.86,1.),vec3(.17,.36,1.),smoothstep(.0,.62,hue));
+    tint = mix(blue,vec3(.67,.32,1.),smoothstep(.5,1.,hue));
+    tint = mix(tint, vec3(.8,.95,1.), min(.68,.35*key*key + .28*rim));
+    if(light) tint = mix(vec3(.0,.36,.65),vec3(.29,.04,.75),hue);
+    float fade = kind<.5 ? smoothstep(-3.35,-.72,p.y) : 1.;
+    alpha = (.23 + seed.y*.77) * glow * fade;
+    alpha *= mix(smoothstep(-.15,.12,n.z),.58,dust);
+    alpha *= (1.-spread) * (.88 + .12*sin(phase*3.));
+    float size = (.87 + seed.z*1.48 + 1.7*step(.982,seed.y));
+    #ifdef NETWORK
+      alpha = (.2 + .35*pulse)*fade*(1.-spread);
+    #endif
+    #ifdef NODES
+      size = (8. + seed.z*20.);
+      alpha = (.8 + .36*sin(phase*1.8))*fade*(1.-spread);
+    #endif
+    gl_PointSize = max(1.,scale*size);
+    gl_Position = projectionMatrix * view;
+  }
+`;
+
+const fragment = `
+  varying vec3 tint;
+  varying float alpha;
+  void main() {
+    float a = alpha;
+    vec3 color = tint;
+    #ifndef NETWORK
+      float d = length(gl_PointCoord - .5)*2.;
+      #ifdef NODES
+        a *= exp(-d*4.) + 1.2*(1.-smoothstep(.08,.2,d));
+        color += vec3(.65)*(1.-smoothstep(.0,.19,d));
+      #else
+        a *= 1. - smoothstep(.36,1.,d);
+      #endif
+    #endif
+    gl_FragColor = vec4(color, a);
+  }
+`;
+
+// The dots, glowing nodes and connections share one coordinate system and shader.
+function sampleSurface(mesh: Mesh, count: number) {
+  const sampler = new MeshSurfaceSampler(mesh).build();
+  const p = new Vector3(), n = new Vector3();
+  const positions = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  const seeds = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    sampler.sample(p, n);
+    p.toArray(positions, i * 3);
+    n.toArray(normals, i * 3);
+    seeds[i*3] = Math.random();
+    seeds[i*3+1] = Math.random();
+    seeds[i*3+2] = Math.random();
+  }
+
+  const cloud = new BufferGeometry();
+  cloud.setAttribute("position", new BufferAttribute(positions, 3));
+  cloud.setAttribute("normal", new BufferAttribute(normals, 3));
+  cloud.setAttribute("seed", new BufferAttribute(seeds, 3));
+
+  const nodes = new BufferGeometry();
+  const nodeCount = 580;
+  const edges: number[] = [];
+  const points: Vector3[] = [];
+  for (let i = 0; i < nodeCount; i++) {
+    const point = new Vector3().fromArray(positions, i*3);
+    const height = .05 + Math.pow(Math.random(), 3) * 1.12;
+    point.addScaledVector(n.fromArray(normals, i*3), height);
+    points.forEach((other, j) => {
+      if (point.distanceToSquared(other) < .43) edges.push(i, j);
+    });
+    points.push(point);
+  }
+  nodes.setFromPoints(points);
+  nodes.setAttribute("normal", new BufferAttribute(normals.slice(0, nodeCount*3), 3));
+  nodes.setAttribute("seed", new BufferAttribute(seeds.slice(0, nodeCount*3).map(v => v*.82), 3));
+  const web = nodes.clone().setIndex(edges);
+  return { cloud, nodes, web };
+}
+
+export async function mountPortrait(
+  canvas: HTMLCanvasElement, options: PortraitOptions, signal: AbortSignal,
+) {
+  const gltf = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + "face.glb");
+  if (signal.aborted) return;
+  const head = gltf.scene.children[0] as Mesh;
+  head.geometry.translate(0, -.83, 0);
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const scene = new Scene();
+  const camera = new OrthographicCamera(-5, 5, 5, -5, .1, 50);
+  camera.position.z = 15;
+  const group = new Group();
+  scene.add(group);
+  const uniforms = {
+    time: { value: 0 }, scale: { value: 1 }, kind: { value: 0 },
+    spread: { value: 0 }, light: { value: options.light },
+  };
+  const material = (defines: Record<string, number>) => new ShaderMaterial({
+    uniforms, defines, vertexShader: vertex, fragmentShader: fragment,
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+  });
+  const shapes = [
+    head,
+    new Mesh(new TorusKnotGeometry(1.91, .57, 320, 48, 2, 3)),
+    new Mesh(new SphereGeometry(2.63, 120, 80)),
+  ];
+  const count = canvas.clientWidth < 600 ? 75000 : 165000;
+  const surfaces = new Map<number, ReturnType<typeof sampleSurface>>();
+  function surface(i: number) {
+    if (!surfaces.has(i)) surfaces.set(i, sampleSurface(shapes[i], count));
+    return surfaces.get(i)!;
+  }
+  const first = surface(0);
+  const cloud = new Points(first.cloud, material({}));
+  const web = new LineSegments(first.web, material({ NETWORK: 1 }));
+  const nodes = new Points(first.nodes, material({ NODES: 1 }));
+  // Occlude distant particles so the facial features remain legible in profile.
+  const core = new Mesh(head.geometry, new ShaderMaterial({
+    uniforms, transparent: true,
+    vertexShader: `
+      varying vec3 vNormal, pos;
+      void main() {
+        vNormal = normalMatrix * normal;
+        pos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position - normal*.016,1.);
+      }`,
+    fragmentShader: `
+      uniform bool light;
+      uniform float spread;
+      varying vec3 vNormal, pos;
+      void main() {
+        vec3 n = normalize(vNormal);
+        float key = max(0.,dot(n,normalize(vec3(-.6,.75,.25))));
+        float glow = pow(1.-abs(n.z),3.)*.4 + key*key*.4;
+        vec3 rgb = mix(vec3(.05,.64,1.),vec3(.42,.17,1.),smoothstep(.1,2.,pos.x));
+        vec3 color = light ? vec3(.92,.93,1.) - glow*vec3(.98,.5,.1) : vec3(.014,.025,.06) + glow*rgb;
+        gl_FragColor = vec4(color, smoothstep(-3.2,-1.3,pos.y)*(1.-spread));
+      }`,
+  }));
+  core.renderOrder = -1;
+  group.add(core, cloud, web, nodes);
+
+  let frame = 0, last = 0, visible = true;
+  const pointer = new Vector2(), target = new Vector2();
+  function track(e: PointerEvent) {
+    if (options.paused || e.pointerType === "touch") return;
+    target.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
+  }
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const ratio = Math.min(devicePixelRatio, 2);
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width, height, false);
+    const halfHeight = Math.max(4.22, 3.55*height/width);
+    camera.top = halfHeight;
+    camera.bottom = -halfHeight;
+    camera.right = halfHeight * width / height;
+    camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+    uniforms.scale.value = ratio * Math.max(.64, height/760);
+    requestDraw();
+  }
+  function requestDraw() {
+    if (!frame && visible && !signal.aborted) frame = requestAnimationFrame(draw);
+  }
+  function draw(now: number) {
+    frame = 0;
+    const dt = Math.min(.06, (now - last) / 1000);
+    last = now;
+    if (!options.paused) {
+      uniforms.time.value += dt;
+      pointer.lerp(target, 1 - Math.exp(-dt*4));
+    }
+    const changing = uniforms.kind.value !== options.index;
+    uniforms.spread.value = options.paused ? 0 :
+      Math.max(0, Math.min(1, uniforms.spread.value + (changing ? 3.4 : -2.15)*dt));
+    if (changing && (options.paused || uniforms.spread.value >= 1)) {
+      const next = surface(options.index);
+      uniforms.kind.value = options.index;
+      cloud.geometry = next.cloud;
+      web.geometry = next.web;
+      nodes.geometry = next.nodes;
+    }
+    const t = uniforms.time.value;
+    const portrait = uniforms.kind.value === 0;
+    core.visible = portrait;
+    group.scale.setScalar(uniforms.kind.value === 1 ? .87 : 1);
+    group.rotation.set(
+      (portrait ? -.09 : .3) + pointer.y*.25 + .038*Math.sin(t*.53),
+      (portrait ? -1.03 + .105*Math.sin(t*.4) : .25*t) + pointer.x*.44, 0, "YXZ",
+    );
+    group.position.y = .055*Math.sin(t*.87);
+    uniforms.light.value = options.light;
+    for (const layer of [cloud, nodes, web]) {
+      layer.material.blending = options.light ? NormalBlending : AdditiveBlending;
+    }
+    renderer.render(scene, camera);
+    if (!options.paused) requestDraw();
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) requestDraw();
+  });
+  const size = new ResizeObserver(resize);
+  observer.observe(canvas);
+  size.observe(canvas);
+  window.addEventListener("pointermove", track);
+  resize();
+  signal.addEventListener("abort", () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    size.disconnect();
+    window.removeEventListener("pointermove", track);
+    for (const mesh of shapes) {
+      mesh.geometry.dispose();
+      if (!Array.isArray(mesh.material)) mesh.material.dispose();
+    }
+    surfaces.forEach(s => Object.values(s).forEach(geo => geo.dispose()));
+    group.children.forEach(layer => (layer as Points<BufferGeometry, ShaderMaterial>).material.dispose());
+    renderer.dispose();
+  }, { once: true });
+  return requestDraw;
+}

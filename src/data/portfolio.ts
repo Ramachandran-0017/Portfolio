@@ -2,28 +2,17 @@ import type { Project, TimelineItem } from "../types/portfolio";
 
 export const profile = {
   name: "Ramachandran G",
-  title: "Software Developer",
-  eyebrow: "SOFTWARE • WEB • MOBILE • ENGINEERING",
-  headline: "I build software that feels as good as it works.",
-  summary:
-    "Aspiring software developer with hands-on experience across Java, Spring Boot, React, REST APIs, SQL, web development and Flutter. I enjoy turning ideas into polished, practical products with clean interfaces and reliable engineering.",
+  location: "Chennai, India",
   email: "rahulda053@gmail.com",
   github: "https://github.com/Ramachandran-0017",
   linkedin: "https://www.linkedin.com/in/ramachandran-g-618b37251",
-  resume: "/resume.pdf",
+  resume: import.meta.env.BASE_URL + "resume.pdf",
 };
 
-export const roles = [
-  "Software Developer",
-  "Backend Developer",
-  "Frontend Developer",
-  "Full Stack Developer",
-  "Mobile Developer",
-];
-
 export const skills = {
-  "Languages": ["Java", "JavaScript", "SQL"],
-  "Frontend": ["React", "HTML5", "CSS3", "Bootstrap"],
+  "AI & Graphics": ["Text classification", "TF-IDF", "Three.js", "GLSL"],
+  "Languages": ["Java", "JavaScript", "TypeScript", "SQL"],
+  "Frontend": ["React", "HTML5", "CSS3", "Bootstrap", "Motion"],
   "Backend": ["Spring Boot", "RESTful APIs"],
   "Databases": ["PostgreSQL", "MySQL", "SQL"],
   "Tools & Practices": ["Git", "GitHub", "Postman", "Agile / Scrum basics"],
@@ -32,11 +21,22 @@ export const skills = {
 
 export const projects: Project[] = [
   {
+    title: "Portfolio AI",
+    queries: ["AI project built", "AI assistant chatbot", "artificial intelligence machine learning", "how does this work"],
+    description: "An assistant that answers questions about my work directly in your browser. Try asking which project uses Spring Boot.",
+    problem: "I wanted visitors to find a specific project or skill without having to read through my entire résumé.",
+    features: ["Local text classification", "Suggested questions", "Links to relevant work", "No questions sent to a server"],
+    technologies: ["TypeScript", "React", "TF-IDF", "Cosine similarity"],
+    category: "AI/ML",
+    accent: "blue",
+  },
+  {
     title: "Employee Management System",
+    queries: ["full stack project", "spring boot project", "java project", "react project", "sql database rest api"],
     description:
-      "A full-stack employee management application with a Spring Boot REST API, React frontend and PostgreSQL/MySQL database.",
+      "A React app for viewing and updating employee records. A Spring Boot REST API connects it to PostgreSQL or MySQL.",
     problem:
-      "Create a structured way to manage employees and common CRUD workflows through a modern web application.",
+      "I used form validation to catch input errors and role-based views to show each user the relevant actions.",
     features: ["CRUD operations", "Form validation", "Role-based views", "REST API integration"],
     technologies: ["Java", "Spring Boot", "React", "PostgreSQL", "MySQL"],
     category: "Full Stack",
@@ -45,10 +45,11 @@ export const projects: Project[] = [
   },
   {
     title: "Watch Store",
+    queries: ["shop shopping watches ecommerce"],
     description:
-      "A responsive e-commerce website for browsing and purchasing watches with product listings and a clean shopping interface.",
+      "A watch storefront built with HTML, CSS and JavaScript.",
     problem:
-      "Build a responsive storefront experience that makes products easy to browse and the interface simple to use.",
+      "I designed the product listings so shoppers can browse watches on a phone or a larger screen.",
     features: ["Responsive product layout", "Shopping interface", "Mobile-friendly design", "Clean UI"],
     technologies: ["HTML5", "CSS3", "JavaScript"],
     category: "Frontend",
@@ -58,10 +59,11 @@ export const projects: Project[] = [
   },
   {
     title: "Genshin Impact Landing Page",
+    queries: ["gaming game genshin"],
     description:
-      "A responsive gaming landing and information page showcasing game features and characters with a visual-first interface.",
+      "A responsive guide to the characters and features of Genshin Impact.",
     problem:
-      "Turn content about a game into an engaging responsive landing experience with clear visual hierarchy.",
+      "I used Bootstrap to give the character showcase and feature sections distinct layouts across screen sizes.",
     features: ["Responsive landing page", "Character showcase", "Feature sections", "Bootstrap components"],
     technologies: ["HTML5", "CSS3", "Bootstrap 5"],
     category: "Frontend",
@@ -71,10 +73,11 @@ export const projects: Project[] = [
   },
   {
     title: "AC Services Business Website",
+    queries: ["AC services business"],
     description:
-      "A responsive business website for an AC services provider with service listings, company information and an accessible interface.",
+      "A mobile-friendly site for an air conditioning service provider.",
     problem:
-      "Give a service business a clear online presence where visitors can quickly understand the services offered.",
+      "I separated service listings from company information so customers can check what the business offers at a glance.",
     features: ["Service listings", "Business information", "Responsive layout", "Accessible UI"],
     technologies: ["HTML5", "CSS3", "JavaScript"],
     category: "Frontend",
@@ -101,14 +104,6 @@ export const timeline: TimelineItem[] = [
       "Developed a broad software foundation through academic work and practical projects across programming, web development, databases and application engineering.",
     tags: ["B.Tech", "Information Technology", "Software Development"],
   },
-  {
-    date: "NOW",
-    title: "Building for Software Engineering Roles",
-    organization: "Projects • Learning • Practice",
-    description:
-      "Continuing to strengthen Java, Spring Boot, React, SQL, software engineering fundamentals and problem solving while building practical projects for real-world use cases.",
-    tags: ["Java", "Spring Boot", "React", "SQL", "Problem Solving"],
-  },
 ];
 
 export const certifications = [
@@ -118,10 +113,8 @@ export const certifications = [
 
 export const navItems = [
   ["Home", "home"],
+  ["Projects", "projects"],
   ["About", "about"],
   ["Skills", "skills"],
-  ["Projects", "projects"],
   ["Experience", "experience"],
-  ["Resume", "resume"],
-  ["Contact", "contact"],
 ] as const;

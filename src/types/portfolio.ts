@@ -4,6 +4,7 @@ export type Project = {
   problem: string;
   features: string[];
   technologies: string[];
+  queries: string[];
   category: "Full Stack" | "Frontend" | "Java" | "AI/ML";
   github?: string;
   demo?: string;
