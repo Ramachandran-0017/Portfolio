@@ -200,35 +200,48 @@ export function Background() {
 }
 
 export function Contact() {
-  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
-  const [draft, setDraft] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "success" | "timeout" | "error">("idle");
+  const [draft, setDraft] = useState("mailto:" + profile.email);
+
+  function emailDraft(data: FormData) {
+    const body = `${data.get("message")}\r\n\r\n${data.get("name")}\r\n${data.get("email")}`;
+    return `mailto:${profile.email}?subject=Portfolio%20inquiry&body=${encodeURIComponent(body)}`;
+  }
 
   async function submitForm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (status === "sending") return;
     const form = e.currentTarget;
     const data = new FormData(form);
-    const body = `${data.get("message")}\r\n\r\n${data.get("name")}\r\n${data.get("email")}`;
-    setDraft(`mailto:${profile.email}?subject=Portfolio%20inquiry&body=${encodeURIComponent(body)}`);
+    setDraft(emailDraft(data));
     setStatus("sending");
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch("https://formsubmit.co/ajax/" + profile.email, {
+      const response = await fetch("https://formsend.co/functions/handleSubmission", {
         method: "POST",
-        headers: { Accept: "application/json" },
-        body: data,
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          _email: profile.email,
+          _subject: "New Portfolio Contact — " + profile.name,
+          _honeypot: data.get("_honeypot"),
+          name: data.get("name"),
+          email: data.get("email"),
+          message: data.get("message"),
+        }),
         signal: controller.signal,
       });
+      if (!response.ok) throw new Error("Contact service unavailable");
       const result = await response.json();
-      if (!response.ok || String(result.success) !== "true" || /activat|confirm your email/i.test(result.message)) {
-        throw new Error("Submission was not confirmed");
+      // A stored submission may be flagged as spam or have no notification queued.
+      if (result.success !== true || result.is_spam !== false || result.email?.queued !== 1) {
+        throw new Error("Email was not queued");
       }
       form.reset();
-      setDraft("");
+      setDraft("mailto:" + profile.email);
       setStatus("success");
     } catch {
-      setStatus("error");
+      setStatus(controller.signal.aborted ? "timeout" : "error");
     } finally {
       window.clearTimeout(timeout);
     }
@@ -246,22 +259,25 @@ export function Contact() {
             <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight /></a>
           </div>
         </div>
-        <form onSubmit={submitForm} onInput={() => { if (status !== "sending") setStatus("idle"); }}>
+        <form onSubmit={submitForm} onInput={e => {
+          setDraft(emailDraft(new FormData(e.currentTarget)));
+          setStatus("idle");
+        }}>
           <label>Name<input name="name" required autoComplete="name" readOnly={status === "sending"} /></label>
           <label>Email<input name="email" type="email" required autoComplete="email" readOnly={status === "sending"} /></label>
           <label>Message<textarea name="message" rows={5} required readOnly={status === "sending"} /></label>
-          <input type="hidden" name="_subject" value={"New Portfolio Contact — " + profile.name} />
-          <input type="hidden" name="_template" value="table" />
-          <input type="hidden" name="_captcha" value="true" />
-          <input type="text" name="_honey" tabIndex={-1} autoComplete="off" hidden />
-          <button className="button primary" disabled={status === "sending"}>
-            {status === "sending" ? "Sending…" : "Send message"}
-            {status === "sending" ? <span className="spinner" /> : <ArrowRight />}
-          </button>
+          <input type="text" name="_honeypot" tabIndex={-1} autoComplete="off" hidden />
+          <div className="contact-actions">
+            <button className="button primary" disabled={status === "sending"}>
+              {status === "sending" ? "Sending…" : "Send message"}
+              {status === "sending" ? <span className="spinner" /> : <ArrowRight />}
+            </button>
+            {status === "idle" && <a className="text-link" href={draft}><Mail />Use email app</a>}
+          </div>
           <div role="status">
-            {status === "success" && <span className="receipt"><Check /> Thanks! Your message was submitted.</span>}
-            {status === "error" && <div className="delivery-error">
-              <p>The form couldn’t confirm delivery. Your message is still here. Try again or send it from your email app.</p>
+            {status === "success" && <span className="receipt"><Check /> Thanks! Your message is queued for email delivery.</span>}
+            {(status === "timeout" || status === "error") && <div className="delivery-error">
+              <p>{status === "timeout" ? "The email service timed out." : "The email service couldn’t confirm your submission."} Your message is still here. Open the draft and press Send in your email app.</p>
               <a className="text-link" href={draft}><Mail />Open email draft</a>
             </div>}
           </div>

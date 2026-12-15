@@ -271,7 +271,8 @@ li svg { width: 16px; color: var(--accent); margin-top: 2px }
 #contact p { max-width: 35ch }
 #contact form { display: grid; grid-template-columns: repeat(2,1fr); gap: 20px }
 #contact form > :nth-child(n+3) { grid-column: 1 / -1 }
-#contact .button { justify-self: start }
+.contact-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px }
+.contact-actions .text-link { margin: 0 }
 label { font-size: 14px; color: var(--muted) }
 input,textarea {
   display: block; font-size: 16px; color: var(--text); width: 100%; margin-top: 8px; background: var(--bg);

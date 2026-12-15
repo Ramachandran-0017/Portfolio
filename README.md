@@ -11,7 +11,7 @@ Run `npm ci`, then `npm run dev`. Open the displayed URL including `/Portfolio/`
 - Update profile links, skills, work, education and certifications in `src/data/portfolio.ts`. Replace `public/resume.pdf` when the résumé changes.
 - Edit the introduction in `src/App.tsx` and the biography in `src/Sections.tsx`.
 - `src/Assistant.tsx` fits a nearest-neighbor classifier to short example questions. It ranks normalized TF-IDF vectors by cosine similarity and returns a prepared answer or a fallback. It has no API key, server or conversation memory. Update the examples and responses alongside the profile, including each project's `queries` field.
-- The contact form in `src/Sections.tsx` sends messages through FormSubmit to `profile.email`. The recipient may need to activate the address with FormSubmit. If submission fails or times out, the form keeps the message and offers a prefilled email draft. Only inbox receipt confirms delivery.
+- The contact form in `src/Sections.tsx` uses [FormSend](https://formsend.co/docs) in anonymous mode. The recipient is `profile.email`. Visitors can also open a draft in their own email app. The form clears only when FormSend confirms one email is queued and the submission passed its spam check. A queued email can take several minutes to arrive. Check the recipient inbox and spam folder to verify delivery.
 
 ## Three.js artwork
 
