@@ -196,9 +196,51 @@ export async function mountPortrait(
   group.add(core, cloud, web, nodes);
 
   let frame = 0, last = 0, visible = true;
+  const profileAngle = Math.PI / 2;
+  let phase = -.72;
+  let yaw = profileAngle * Math.sin(phase);
+  let followUntil = 0, holdUntil = 0;
+  let drag: { id: number; x: number; angle: number } | undefined;
+
+  function turn(angle: number) {
+    yaw = angle;
+    holdUntil = uniforms.time.value + 2.5;
+    followUntil = 0;
+    // Resume the idle sweep from the nearest profile, even after a full spin.
+    const wrapped = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    phase = Math.asin(Math.max(-1, Math.min(1, wrapped / profileAngle)));
+    requestDraw();
+  }
+
+  function startDrag(e: PointerEvent) {
+    if (!e.isPrimary || e.button !== 0 || drag) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, x: e.clientX, angle: yaw };
+  }
+  function endDrag(e: PointerEvent) {
+    if (drag?.id !== e.pointerId) return;
+    drag = undefined;
+    turn(yaw);
+  }
   function track(e: PointerEvent) {
+    if (drag) {
+      if (e.pointerId === drag.id) {
+        const halfTurn = Math.min(innerWidth * .38, canvas.clientHeight * .35);
+        turn(drag.angle + Math.PI * (e.clientX - drag.x) / Math.max(1, halfTurn));
+      }
+      return;
+    }
     if (options.paused || e.pointerType === "touch") return;
     target.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
+    if (uniforms.time.value >= holdUntil) followUntil = uniforms.time.value + 1.25;
+  }
+  function rotateWithKeys(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Home") turn(0);
+    else if (e.key === "ArrowLeft") turn(yaw - Math.PI / 12);
+    else if (e.key === "ArrowRight") turn(yaw + Math.PI / 12);
+    else return;
+    e.preventDefault();
   }
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
@@ -232,6 +274,7 @@ export async function mountPortrait(
     if (changing && (options.paused || uniforms.spread.value >= 1)) {
       const next = surface(options.index);
       uniforms.kind.value = options.index;
+      holdUntil = followUntil = 0;
       cloud.geometry = next.cloud;
       web.geometry = next.web;
       nodes.geometry = next.nodes;
@@ -239,11 +282,25 @@ export async function mountPortrait(
     const t = uniforms.time.value;
     const portrait = uniforms.kind.value === 0;
     const waves = uniforms.kind.value === 3;
+    if (!drag && t >= holdUntil && (!options.paused || changing)) {
+      // A 180° profile-to-profile sweep. Moving the mouse takes over the sweep.
+      if (portrait && t < followUntil) {
+        phase = Math.asin(Math.max(-1, Math.min(1, target.x * 2)));
+      } else if (portrait && !options.paused) {
+        phase += dt * .42;
+      }
+      const desired = portrait ? profileAngle * Math.sin(phase)
+        : (waves ? .21*Math.sin(t*.25) : .25*t) + pointer.x*.44;
+      // Take the shortest way back to automatic motion after a drag.
+      const delta = Math.atan2(Math.sin(desired - yaw), Math.cos(desired - yaw));
+      const speed = t < followUntil ? 6 : 3;
+      yaw += options.paused ? delta : delta * (1 - Math.exp(-speed * dt));
+    }
     core.visible = portrait;
     group.scale.setScalar(waves || uniforms.kind.value === 1 ? .87 : 1);
     group.rotation.set(
       (portrait ? -.09 : waves ? .59 : .3) + pointer.y*.25 + .038*Math.sin(t*.53),
-      (portrait ? -1.03 + .105*Math.sin(t*.4) : waves ? .21*Math.sin(t*.25) : .25*t) + pointer.x*.44,
+      yaw,
       waves ? .16 : 0, "YXZ",
     );
     group.position.y = .055*Math.sin(t*.87);
@@ -261,13 +318,15 @@ export async function mountPortrait(
   const size = new ResizeObserver(resize);
   observer.observe(canvas);
   size.observe(canvas);
-  window.addEventListener("pointermove", track);
+  canvas.addEventListener("pointerdown", startDrag, { signal });
+  canvas.addEventListener("lostpointercapture", endDrag, { signal });
+  canvas.addEventListener("keydown", rotateWithKeys, { signal });
+  window.addEventListener("pointermove", track, { signal });
   resize();
   signal.addEventListener("abort", () => {
     cancelAnimationFrame(frame);
     observer.disconnect();
     size.disconnect();
-    window.removeEventListener("pointermove", track);
     for (const mesh of shapes) {
       mesh.geometry.dispose();
       if (!Array.isArray(mesh.material)) mesh.material.dispose();

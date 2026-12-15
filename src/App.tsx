@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import {
   ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ArrowLeft, ArrowRight,
-  Download, Github, Linkedin, Mail, Menu, Moon, Pause, Play, Sparkles, Sun, X,
+  Download, Github, Linkedin, Mail, Menu, Moon, MoveHorizontal, Pause, Play, Sparkles, Sun, X,
 } from "lucide-react";
 import { navItems, profile } from "./data/portfolio";
 import type { PortraitOptions } from "./portrait";
@@ -89,7 +89,10 @@ function Portrait({ index, light, paused, onError }: PortraitOptions & { onError
     init().catch(() => { if (!signal.aborted) onError(); });
     return () => controller.abort();
   }, [onError]);
-  return <canvas aria-hidden="true" ref={canvas} />;
+  return (
+    <canvas ref={canvas} tabIndex={0} role="img"
+      aria-label={scenes[index] + ". Drag horizontally or use the left and right arrow keys to rotate. Press Home to face forward."} />
+  );
 }
 
 function Socials() {
@@ -131,6 +134,7 @@ function Hero({ ask, light, paused, toggleMotion }: AskProps & {
         </div>
         <div className="hero-foot">
           <a href="#projects" className="scroll mono"><ArrowDown /> Scroll to explore</a>
+          {!fallback && <span className="rotate-hint mono" aria-hidden="true"><MoveHorizontal /> Drag to rotate</span>}
           <div className="controls">
             {!fallback && <>
               <span className="mono" aria-live="polite"><b>0{index + 1}</b> / 0{scenes.length} <i /> <span key={index}>{scenes[index]}</span></span>

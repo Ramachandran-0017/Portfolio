@@ -94,7 +94,7 @@ nav a[aria-current]::after,nav a:hover::after { transform: scaleX(1) }
   background-size: 26px 26px; opacity: .23; mask-image: linear-gradient(112deg, transparent 26%,black 74%, transparent);
 }
 .hero { position: relative; display: flex; align-items: center; min-height: max(720px,100svh); padding-block: 116px 100px }
-.intro { width: 57%; z-index: 1 }
+.intro { position: relative; width: 57%; z-index: 1 }
 .intro > * { animation: enter .85s cubic-bezier(.2,.7,.2,1) backwards }
 .status { gap: 13px; color: var(--muted); letter-spacing: .16em; font-size: 12px }
 .status span { width: 8px; height: 8px; border-radius: 50%; background: #59ebb2; margin-left: 4px; animation: pulse 2.4s infinite }
@@ -119,10 +119,15 @@ h1 .gradient { padding-right: .06em }
 .socials a:last-child svg { width: 16px }
 .art {
   pointer-events: none; position: absolute; width: 79%; height: min(100%,94vw,1100px);
-  left: 78%; top: 50%; transform: translate(-50%,-50%); z-index: -1;
+  left: 78%; top: 50%; transform: translate(-50%,-50%); z-index: 0;
   mask-image: radial-gradient(ellipse 51% 50%, black 47%, transparent 99%);
 }
 .art canvas,.art img { width: 100%; height: 100%; display: block; animation: enter .9s both; object-fit: contain }
+.art canvas { pointer-events: auto; cursor: grab; touch-action: pan-y pinch-zoom; user-select: none }
+.art canvas:active { cursor: grabbing }
+.rotate-hint { display: flex; align-items: center; gap: 10px; pointer-events: none }
+.rotate-hint svg { width: 18px }
+.art:has(canvas:focus-visible) + .hero-foot .rotate-hint { color: var(--accent); outline: 2px solid; outline-offset: 6px }
 .light .art img { filter: brightness(.62) saturate(1.9) }
 .hero-foot { position: absolute; bottom: clamp(24px,4.1vh,55px); inset-inline: 0; justify-content: space-between; color: var(--subtle) }
 .scroll { gap: 13px; height: 44px }
@@ -154,6 +159,7 @@ h1 .gradient { padding-right: .06em }
   .art { width: 75%; left: 79%; height: min(80vw,100%) }
 }
 @media (max-width: 57em) {
+  .scroll { display: none }
   .menu { display: inline-flex }
   .bar,.solid .bar { height: 74px }
   .tools { margin-right: -9px }
@@ -186,7 +192,8 @@ h1 .gradient { padding-right: .06em }
   .talk { height: 40px; font-size: 13px; padding-inline: 16px }
   #home::before { background: radial-gradient(ellipse 72% 28% at 59% 72%, #3e51ce2b, transparent) }
   .art { position: relative; transform: none; width: 132%; left: -16%; height: min(110vw,560px); margin-top: -23px }
-  .hero-foot { position: static; justify-content: center; margin-top: -14px }
+  .hero-foot { position: relative; flex-direction: column; gap: 12px; margin-top: -18px }
+  .rotate-hint { font-size: 10px }
   .scroll { display: none }
   .controls { gap: 6px; width: 100% }
   .controls .mono { margin-right: auto; gap: 5px; font-size: 10px; letter-spacing: .05em }
