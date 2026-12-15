@@ -139,16 +139,16 @@ h1 .gradient { padding-right: .06em }
 .controls .icon { border: 1px solid var(--border) }
 .controls .icon:hover { border-color: var(--accent) }
 .controls svg { width: 17px }
-.controls .pause svg { width: 14px; fill: currentColor }
+.tools .pause svg { width: 15px; fill: currentColor }
 @keyframes enter { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
 @keyframes float { 50% { transform: translateY(5px) } }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px #57ffc219 } 50% { box-shadow: 0 0 0 7px #57ffc209,0 0 20px #57ffc259 } }
 .paused { scroll-behavior: auto }
-.paused * { animation: none !important; transition: none !important }
-@media (prefers-reduced-motion: reduce) {
-  :root { scroll-behavior: auto }
-  * { animation: none !important; transition: none !important }
+.paused *,.paused *::before,.paused *::after { transition: none !important }
+.paused *:not(.signal,.halo,.gradient,.scroll svg,.status span),.paused *::before,.paused *::after {
+  animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
 }
+.paused :is(.signal,.halo,.gradient,.scroll svg,.status span) { animation-play-state: paused !important }
 
 
 @media (max-width: 68em) {
@@ -159,7 +159,6 @@ h1 .gradient { padding-right: .06em }
   .art { width: 75%; left: 79%; height: min(80vw,100%) }
 }
 @media (max-width: 57em) {
-  .scroll { display: none }
   .menu { display: inline-flex }
   .bar,.solid .bar { height: 74px }
   .tools { margin-right: -9px }
@@ -219,7 +218,10 @@ h3 { font-size: clamp(24px,2.2vw,35px) }
 .project-head { justify-content: space-between; gap: 25px; flex-wrap: wrap; align-items: end; margin-bottom: 50px }
 .filters { flex-wrap: wrap; gap: 4px }
 .filters button,.suggestions button { padding: 8px 16px; min-height: 44px; border-radius: 25px; color: var(--muted); font-size: 14px; font-weight: 600; border: 1px solid transparent }
-.filters button[aria-pressed=true],.filters button:hover,.suggestions button:hover { background: var(--surface); color: var(--text); border-color: var(--outline) }
+.filters button { position: relative; isolation: isolate }
+.filters button[aria-pressed=true],.filters button:hover,.suggestions button:hover { color: var(--text) }
+.suggestions button:hover { background: var(--surface); border-color: var(--outline) }
+.filter-mark { position: absolute; inset: -1px; z-index: -1; border-radius: inherit; border: 1px solid var(--outline); background: var(--surface) }
 article { border-top: 1px solid var(--border); --thumb: clamp(114px,12vw,176px); --gap: 3.2vw }
 article:last-child { border-bottom: 1px solid var(--border) }
 .project {
@@ -236,9 +238,6 @@ article:last-child { border-bottom: 1px solid var(--border) }
 .drawing.cyan { color: #5edafa }
 .drawing.amber { color: #fcc492 }
 .drawing.emerald { color: #76efcf }
-.drawing > * { transition: rotate .9s, scale .9s }
-.project:hover .drawing > * { rotate: 30deg; scale: .86 }
-.project:hover .drawing > :nth-child(3n) { rotate: -27deg; scale: 1.02 }
 .expander { overflow: hidden }
 .details { margin-left: calc(var(--thumb) + var(--gap)); display: grid; grid-template-columns: 1fr 1fr; gap: 7%; padding-bottom: 36px }
 .details p { max-width: 47ch }
@@ -261,7 +260,7 @@ li svg { width: 16px; color: var(--accent); margin-top: 2px }
 .skill svg { color: var(--accent) }
 .skill .tags { margin: 13px 0 0 34px }
 #experience { border-top: 1px solid var(--border) }
-.entry { border-left: 1px solid var(--outline); padding: 0 0 56px 32px; position: relative }
+.entry { padding: 0 0 56px 32px; position: relative }
 .entry::before { content: ''; border-radius: 100%; background: var(--accent); box-shadow: 0 0 14px #7c9aff88; width: 9px; height: 9px; position: absolute; top: 9px; left: -5px }
 .entry .mono { color: var(--accent) }
 .entry h3 { margin-block: 13px }
@@ -341,7 +340,8 @@ dialog::backdrop { background: #030612ac; backdrop-filter: blur(9px) }
 @keyframes transmit { 0% { stroke-dashoffset: 21 } 20%,100% { stroke-dashoffset: -100 } }
 @keyframes fire { 0%,16%,100% { opacity: .14; transform: scale(.9) } 6% { opacity: .53; transform: scale(1.32) } }
 .skills .filters { margin-bottom: 24px }
-.skills .filters button[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
+.skills .filters button[aria-pressed=true] { color: var(--accent) }
+.skills .filter-mark { border-color: var(--accent) }
 .skill-list { animation: enter .35s ease-out }
 .tags span { transition: transform .25s, border-color .25s, color .25s }
 .tags span:hover { transform: translateY(-3px); border-color: var(--accent); color: var(--text) }
@@ -364,4 +364,159 @@ dialog::backdrop { background: #030612ac; backdrop-filter: blur(9px) }
 }
 @media (max-width: 23em) {
   .skills .filters button { padding-inline: 5px }
+}
+
+/* Motion shared by the navigation, section headings and interactive details. */
+:root { --ease-out: cubic-bezier(.19,.78,.22,1) }
+.page-progress {
+  position: absolute; bottom: -1px; left: 0; height: 2px; width: 100%; transform-origin: left;
+  background: var(--gradient); box-shadow: 0 0 10px #6b9eff70; pointer-events: none;
+}
+.tools { gap: 6px }
+.tools .talk { margin-left: 10px }
+.tools .pause { color: var(--muted) }
+.tools .pause:hover { background: var(--border); color: var(--text) }
+.tools .icon svg { animation: icon-in .3s var(--ease-out) }
+.bar { animation: drop-in .55s var(--ease-out) }
+.title-line { display: block; clip-path: inset(-10% -4% -22% -4%) }
+.title-line > span { display: block; width: fit-content; max-width: 100% }
+.intro h1 { animation: none }
+.intro h1 .title-line:first-child > span { animation: lift .78s var(--ease-out) .06s backwards }
+.intro h1 .title-line:last-child { animation: unmask .86s var(--ease-out) .16s backwards }
+.intro p { animation-delay: .29s }
+.intro .actions { animation-delay: .37s }
+.intro .socials { animation-delay: .45s }
+.hero-foot { animation: enter .65s var(--ease-out) .5s backwards }
+@media screen {
+  .motion-enabled :is(.reveal,article):not(.arrived):not(:focus-within) { opacity: 0 }
+}
+.arrived h2 .title-line > span { animation: lift .68s var(--ease-out) backwards }
+.arrived h2 .mono { display: flex; align-items: center; gap: 12px }
+.arrived h2 .mono::after {
+  content: ""; height: 1px; width: 56px; background: var(--gradient); transform-origin: left;
+  animation: rule .6s var(--ease-out) .12s backwards;
+}
+.arrived .tags span { animation: token-in .42s var(--ease-out) backwards }
+.arrived li, .bio > *, .assistant .suggestions button { --step: 58ms }
+.arrived li,.arrived .bio > *,dialog[open] .suggestions button {
+  animation: enter .54s var(--ease-out) backwards; animation-delay: calc(var(--step) * var(--order, 1));
+}
+:is(.arrived li,.details li,.bio > *,.suggestions button):nth-child(2) { --order: 2 }
+:is(.arrived li,.details li,.bio > *,.suggestions button):nth-child(3) { --order: 3 }
+:is(.arrived li,.details li,.bio > *,.suggestions button):nth-child(4) { --order: 4 }
+.button:active, .icon:active { transform: scale(.96); transition-duration: .12s }
+.text-link:hover svg, .project-links :is(a,button):hover svg { transform: translate(2px,-2px) }
+.primary { position: relative; isolation: isolate; overflow: hidden }
+.primary::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(115deg, transparent 22%,#73ccff65 45%,#9379ff54 55%,transparent 78%);
+  transform: translateX(-100%);
+}
+.primary:is(:hover,:focus-visible)::before { animation: glint .8s var(--ease-out) }
+@keyframes glint { to { transform: translateX(100%) } }
+@keyframes icon-in { from { opacity: 0; transform: scale(.7) rotate(-25deg) } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-12px) } }
+@keyframes lift { from { opacity: 0; transform: translateY(105%) rotate(2deg) } }
+@keyframes unmask { from { opacity: 0; clip-path: inset(0 100% -22% -4%); transform: translateY(12px) } }
+@keyframes rule { from { transform: scaleX(0) } }
+@keyframes token-in { from { opacity: 0; translate: 0 8px; scale: .96 } }
+
+/* Each illustration traces its own paths. The spotlight stays inside the project row. */
+.project { position: relative; isolation: isolate }
+.project::before, .project::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0;
+  transition: opacity .32s; pointer-events: none;
+}
+.project::before { background: radial-gradient(ellipse 35% 100% at var(--cursor,50%) 0%, #6e91ff15, transparent) }
+.project::after { height: 1px; top: -1px; background: radial-gradient(ellipse 22% 100% at var(--cursor,50%),var(--accent),transparent) }
+@media (hover: hover) {
+  .project:hover::before, .project:hover::after { opacity: 1 }
+  .project:hover .name { translate: 7px 0 }
+}
+.project .name { transition: color .28s, translate .38s var(--ease-out) }
+.project .icon { transition: transform .45s var(--ease-out), border-color .24s, color .24s }
+.project[aria-expanded=true] .icon { color: var(--accent); border-color: var(--accent) }
+article.arrived h3 { animation: enter .55s var(--ease-out) backwards }
+article.arrived .drawing g > * { animation: trace .85s var(--ease-out) backwards }
+.drawing g { transform-origin: center; transition: transform .7s var(--ease-out) }
+.drawing g > * { transition: rotate .9s, scale .9s }
+.project:is(:hover,:focus-visible) .drawing g { transform: scale(1.09) }
+.project:is(:hover,:focus-visible) .drawing g > * { rotate: 22deg; scale: .84 }
+.project:is(:hover,:focus-visible) .drawing g > :nth-child(3n) { rotate: -22deg; scale: .95 }
+article.arrived .details > div { animation: enter .48s var(--ease-out) backwards }
+article.arrived .details > div + div { animation-delay: .07s }
+@keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1 } to { stroke-dasharray: 1; stroke-dashoffset: 0 } }
+
+/* Location, skills, and the scroll-driven experience track */
+.globe,.hourglass,.wave { display: block; height: auto }
+.globe,.hourglass { width: min(100%,360px); aspect-ratio: 360 / 338; margin: 18px auto -26px 0 }
+.bio { align-self: center }
+.arrived .globe,.arrived .hourglass,.arrived .signal-network { animation: orbit-in .9s var(--ease-out) backwards }
+@keyframes orbit-in { from { opacity: 0; transform: scale(.86) rotate(-5deg) } }
+.skill { position: relative }
+.skill.arrived h3 { animation: enter .42s var(--ease-out) backwards }
+.skill.arrived h3 svg { animation: icon-in .45s var(--ease-out) .08s backwards }
+.skill::before {
+  content: ""; position: absolute; top: -1px; height: 1px; inset-inline: 0;
+  background: var(--gradient); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease-out);
+}
+.skill:hover::before { transform: scaleX(1) }
+.history-title { position: sticky; top: 120px; align-self: start }
+.history { position: relative }
+.track { position: absolute; top: 12px; bottom: 0; left: 0; width: 1px; background: var(--border) }
+.track > div {
+  height: 100%; background: linear-gradient(#60deff,#7099ff,#b38aff); transform-origin: top;
+  box-shadow: 0 0 10px #6698ff8a;
+}
+.track > div::after { content: ""; position: absolute; inset: auto -2px 0; height: 24px; background: linear-gradient(transparent,#beacff); border-radius: 4px }
+.entry::before { border: 2px solid var(--bg); width: 13px; height: 13px; top: 6px; left: -6px; box-sizing: border-box }
+.entry.arrived::before { animation: bloom .85s var(--ease-out) }
+.entry.arrived > :not(.tags), .arrived #resume { animation: step-in .6s var(--ease-out) backwards }
+.entry.arrived h3 { animation-delay: 60ms }
+.entry.arrived p { animation-delay: 110ms }
+@keyframes step-in { from { opacity: 0; transform: translateX(-16px) } }
+@keyframes bloom { from { scale: .1 } 48% { scale: 1.35; box-shadow: 0 0 0 9px #7c9aff29 } }
+
+/* The waveform reacts to the pointer, and fields light up as they receive focus. */
+.wave { width: 100%; aspect-ratio: 440 / 144; margin-top: 24px; mask-image: linear-gradient(90deg,transparent,#000 14% 86%,transparent) }
+#contact .arrived .wave { animation: unmask .9s var(--ease-out) backwards }
+#contact .arrived label, #contact .arrived .contact-actions { animation: enter .48s var(--ease-out) backwards }
+#contact label:nth-child(2) { animation-delay: .06s }
+#contact label:nth-child(3) { animation-delay: .12s }
+#contact .contact-actions { animation-delay: .18s }
+#contact label { transition: color .22s }
+#contact label:focus-within { color: var(--accent) }
+input,textarea { transition: border-color .22s, box-shadow .22s }
+input:focus,textarea:focus { border-color: var(--accent); outline: 0; box-shadow: 0 0 0 4px #6b9aff1c,0 0 28px #729dff13 }
+.receipt svg { stroke-dasharray: 30; animation: checked .5s var(--ease-out) backwards }
+@keyframes checked { from { stroke-dashoffset: 30 } }
+footer a:hover svg { transform: translateY(-4px) }
+footer a:last-child { position: relative }
+footer a:last-child::after {
+  content: ""; height: 1px; background: var(--gradient); position: absolute; inset: auto 0 2px;
+  transform: scaleX(0); transform-origin: left; transition: transform .4s var(--ease-out);
+}
+footer a:last-child:hover::after { transform: scaleX(1) }
+
+@media (min-width: 57.01em) and (max-width: 68em) {
+  nav { left: 46%; gap: 21px }
+}
+@media (max-width: 57em) {
+  .history-title { position: static }
+  .location,.history-title { display: flex; align-items: center; justify-content: space-between }
+  .globe { margin: 0; width: min(42%,220px) }
+  .hourglass { margin: 0; width: min(35%,180px) }
+  .wave { width: min(100%,400px); margin: 0; max-height: 90px }
+  .tools { gap: 0 }
+  .tools .talk { margin-left: 4px }
+}
+@media (max-width: 30em) {
+  .location h2,.history-title h2 { font-size: 9.3vw }
+  .talk { padding-inline: 12px }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.motion-enabled) { scroll-behavior: auto }
+  :root:not(.motion-enabled,.paused) *, :root:not(.motion-enabled,.paused) *::before, :root:not(.motion-enabled,.paused) *::after {
+    animation: none !important; transition: none !important;
+  }
 }

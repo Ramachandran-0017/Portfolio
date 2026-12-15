@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MotionConfig, useReducedMotion } from "motion/react";
+import { motion, MotionConfig, useReducedMotion, useScroll } from "motion/react";
 import {
   ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ArrowLeft, ArrowRight,
   Download, Github, Linkedin, Mail, Menu, Moon, MoveHorizontal, Pause, Play, Sparkles, Sun, X,
@@ -8,10 +8,14 @@ import { navItems, profile } from "./data/portfolio";
 import type { PortraitOptions } from "./portrait";
 import { Work, Background, Contact } from "./Sections";
 import { Assistant } from "./Assistant";
+import { MotionSettings } from "./MotionArt";
 
 const scenes = ["Neural portrait", "Torus knot", "Signal sphere", "Wave field"];
 
-function Header({ light, toggleTheme }: { light: boolean; toggleTheme: () => void }) {
+function Header({ light, toggleTheme, paused, toggleMotion }: {
+  light: boolean; toggleTheme: () => void; paused: boolean; toggleMotion: () => void;
+}) {
+  const { scrollYProgress } = useScroll();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("home");
   const [scrolled, setScrolled] = useState(false);
@@ -42,6 +46,7 @@ function Header({ light, toggleTheme }: { light: boolean; toggleTheme: () => voi
     }} onBlur={e => {
       if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
     }}>
+      {!paused && <motion.div className="page-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />}
       <div className="wrap bar">
         <a className="logo" aria-label={profile.name + " home"} href="#home" onClick={() => setOpen(false)}>
           RG<span>.</span>
@@ -52,6 +57,10 @@ function Header({ light, toggleTheme }: { light: boolean; toggleTheme: () => voi
                onClick={() => setOpen(false)}>{label}</a>)}
         </nav>
         <div className="tools">
+          <button className="icon pause" aria-label={paused ? "Play animations" : "Pause animations"}
+            title={paused ? "Play animations" : "Pause animations"} onClick={toggleMotion}>
+            {paused ? <Play /> : <Pause />}
+          </button>
           <button className="icon" onClick={toggleTheme} aria-label={light ? "Use dark theme" : "Use light theme"}>
             {light ? <Moon /> : <Sun />}
           </button>
@@ -105,8 +114,8 @@ function Socials() {
 
 type AskProps = { ask: () => void };
 
-function Hero({ ask, light, paused, toggleMotion }: AskProps & {
-  light: boolean; paused: boolean; toggleMotion: () => void;
+function Hero({ ask, light, paused }: AskProps & {
+  light: boolean; paused: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [fallback, setFallback] = useState(false);
@@ -116,7 +125,8 @@ function Hero({ ask, light, paused, toggleMotion }: AskProps & {
       <div className="wrap hero">
         <div className="intro">
           <div className="status mono"><span />Available for work</div>
-          <h1>AI &amp; Full-Stack<br /><span className="gradient">Developer.</span></h1>
+          <h1><span className="title-line"><span>AI &amp; Full-Stack</span></span>{" "}
+            <span className="title-line"><span className="gradient">Developer.</span></span></h1>
           <p>I'm <strong>{profile.name}</strong>, a developer based in {profile.location}. I build AI-powered tools, web apps, and mobile experiences.</p>
           <div className="actions">
             <a className="button primary" href="#projects">View projects <ArrowDownRight /></a>
@@ -141,10 +151,6 @@ function Hero({ ask, light, paused, toggleMotion }: AskProps & {
               <button className="icon" onClick={() => setIndex((index + scenes.length - 1) % scenes.length)} aria-label="Previous scene"><ArrowLeft /></button>
               <button className="icon" onClick={() => setIndex((index + 1) % scenes.length)} aria-label="Next scene"><ArrowRight /></button>
             </>}
-            <button className="icon pause" aria-label={paused ? "Play animations" : "Pause animations"}
-              title={paused ? "Play animations" : "Pause animations"} onClick={toggleMotion}>
-              {paused ? <Play /> : <Pause />}
-            </button>
           </div>
         </div>
       </div>
@@ -165,23 +171,26 @@ export default function App() {
   }, [light]);
   useEffect(() => {
     document.documentElement.classList.toggle("paused", paused);
+    document.documentElement.classList.toggle("motion-enabled", !paused);
   }, [paused]);
   return (
     <MotionConfig reducedMotion={paused ? "always" : "never"}>
-      <a className="skip" href="#main">Skip to content</a>
-      <Header light={light} toggleTheme={() => setLight(!light)} />
-      <main id="main">
-        <Hero ask={ask} light={light} paused={paused} toggleMotion={() => setPaused(!paused)} />
-        <Work ask={ask} />
-        <Background />
-        <Contact />
-      </main>
-      <footer className="wrap">
-        <span>© {new Date().getFullYear()} {profile.name}</span>
-        <a href={import.meta.env.BASE_URL + "face-license.txt"} target="_blank" rel="noreferrer">3D model credit</a>
-        <a href="#home">Back to top <ArrowUp /></a>
-      </footer>
-      <Assistant dialog={dialog} />
+      <MotionSettings.Provider value={{ light, paused }}>
+        <a className="skip" href="#main">Skip to content</a>
+        <Header light={light} toggleTheme={() => setLight(!light)} paused={paused} toggleMotion={() => setPaused(!paused)} />
+        <main id="main">
+          <Hero ask={ask} light={light} paused={paused} />
+          <Work ask={ask} />
+          <Background />
+          <Contact />
+        </main>
+        <footer className="wrap">
+          <span>© {new Date().getFullYear()} {profile.name}</span>
+          <a href={import.meta.env.BASE_URL + "face-license.txt"} target="_blank" rel="noreferrer">3D model credit</a>
+          <a href="#home">Back to top <ArrowUp /></a>
+        </footer>
+        <Assistant dialog={dialog} />
+      </MotionSettings.Provider>
     </MotionConfig>
   );
 }

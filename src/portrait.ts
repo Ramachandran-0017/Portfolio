@@ -196,6 +196,13 @@ export async function mountPortrait(
   group.add(core, cloud, web, nodes);
 
   let frame = 0, last = 0, visible = true;
+  let transition = 0, scrollSpread = 0;
+  function scatterOnScroll() {
+    if (!visible || options.paused) return;
+    const bounds = canvas.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, (-bounds.top / bounds.height - .14) / .74));
+    scrollSpread = progress * progress * .88;
+  }
   const profileAngle = Math.PI / 2;
   let phase = -.72;
   let yaw = profileAngle * Math.sin(phase);
@@ -255,6 +262,7 @@ export async function mountPortrait(
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
     uniforms.scale.value = ratio * Math.max(.64, height/760);
+    scatterOnScroll();
     requestDraw();
   }
   function requestDraw() {
@@ -269,9 +277,10 @@ export async function mountPortrait(
       pointer.lerp(target, 1 - Math.exp(-dt*4));
     }
     const changing = uniforms.kind.value !== options.index;
-    uniforms.spread.value = options.paused ? 0 :
-      Math.max(0, Math.min(1, uniforms.spread.value + (changing ? 3.4 : -2.15)*dt));
-    if (changing && (options.paused || uniforms.spread.value >= 1)) {
+    transition = options.paused ? 0 :
+      Math.max(0, Math.min(1, transition + (changing ? 3.4 : -2.15)*dt));
+    uniforms.spread.value = options.paused ? 0 : Math.max(transition, scrollSpread);
+    if (changing && (options.paused || transition >= 1)) {
       const next = surface(options.index);
       uniforms.kind.value = options.index;
       holdUntil = followUntil = 0;
@@ -313,6 +322,7 @@ export async function mountPortrait(
   }
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    scatterOnScroll();
     if (visible) requestDraw();
   });
   const size = new ResizeObserver(resize);
@@ -322,6 +332,7 @@ export async function mountPortrait(
   canvas.addEventListener("lostpointercapture", endDrag, { signal });
   canvas.addEventListener("keydown", rotateWithKeys, { signal });
   window.addEventListener("pointermove", track, { signal });
+  window.addEventListener("scroll", scatterOnScroll, { passive: true, signal });
   resize();
   signal.addEventListener("abort", () => {
     cancelAnimationFrame(frame);
@@ -335,5 +346,5 @@ export async function mountPortrait(
     group.children.forEach(layer => (layer as Points<BufferGeometry, ShaderMaterial>).material.dispose());
     renderer.dispose();
   }, { once: true });
-  return requestDraw;
+  return () => { scatterOnScroll(); requestDraw(); };
 }

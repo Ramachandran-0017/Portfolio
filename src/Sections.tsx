@@ -1,50 +1,63 @@
-import { useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useContext, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useInView, useScroll } from "motion/react";
 import {
   ArrowRight, ArrowUpRight, Braces, Check, ChevronDown, Cpu, Database,
   Download, Github, Layers, Mail, Server, Smartphone, Sparkles, Terminal,
 } from "lucide-react";
 import { aiSkills, certifications, learningGoals, profile, projects, skills, timeline } from "./data/portfolio";
 import type { Project } from "./types/portfolio";
+import { MotionArt, MotionSettings } from "./MotionArt";
 
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const entered = useInView(ref, { once: true });
   return (
-    <motion.div className={className} initial={{ opacity: 0, y: 26 }} whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -5% 0px" }} transition={{ duration: .55, ease: "easeOut" }}>
+    <div ref={ref} className={`reveal ${entered ? "arrived" : ""} ${className ?? ""}`}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
 function Heading({ number, children }: { number: string; children: ReactNode }) {
-  return <h2><span className="mono">{number} /</span>{children}</h2>;
+  return <h2><span className="mono">{number} /</span><span className="title-line"><span>{children}</span></span></h2>;
 }
 
 function Tags({ items }: { items: string[] }) {
-  return <div className="tags">{items.map(item => <span key={item}>{item}</span>)}</div>;
+  return <div className="tags">{items.map((item, i) =>
+    <span key={item} style={{ animationDelay: (80 + i * 50) + "ms" }}>{item}</span>)}</div>;
 }
 
 function ProjectArt({ accent }: { accent: string }) {
   return (
     <svg viewBox="-80 -60 160 120" className={"drawing " + accent} aria-hidden="true" fill="none" stroke="currentColor">
-      {Array.from({ length: 30 }, (_, i) => {
-        const angle = i * Math.PI / 30;
-        if (accent === "cyan") return <rect key={i} x="-30" y={-45 + i*1.6} width="60" height="40" rx="6" transform="skewX(-30)" />;
-        if (accent === "violet") return <circle key={i} cx={Math.sin(angle)*19 - 7} cy={Math.cos(angle)*15} r={36 - i*.25} />;
-        if (accent === "emerald") return <path key={i} d={`M-79 40 Q-40 ${46-i*6} 0 ${-42+i*2} T79 20`} />;
-        return <ellipse key={i} rx="45" ry={accent === "amber" ? 12 : 24} transform={`rotate(${i*6}) translate(0 ${accent === "amber" ? 7 : 0})`} />;
-      })}
+      <g>
+        {Array.from({ length: 30 }, (_, i) => {
+          const angle = i * Math.PI / 30;
+          const trace = { pathLength: 1, style: { animationDelay: i*14 + "ms" } };
+          if (accent === "cyan") return <rect key={i} {...trace} x="-30" y={-45 + i*1.6} width="60" height="40" rx="6" transform="skewX(-30)" />;
+          if (accent === "violet") return <circle key={i} {...trace} cx={Math.sin(angle)*19 - 7} cy={Math.cos(angle)*15} r={36 - i*.25} />;
+          if (accent === "emerald") return <path key={i} {...trace} d={`M-79 40 Q-40 ${46-i*6} 0 ${-42+i*2} T79 20`} />;
+          return <ellipse key={i} {...trace} rx="45" ry={accent === "amber" ? 12 : 24} transform={`rotate(${i*6}) translate(0 ${accent === "amber" ? 7 : 0})`} />;
+        })}
+      </g>
     </svg>
   );
 }
 
 function ProjectItem({ project, ask }: { project: Project; ask: () => void }) {
   const [open, setOpen] = useState(project.category === "AI/ML");
+  const { paused } = useContext(MotionSettings);
+  const ref = useRef<HTMLElement>(null);
+  const entered = useInView(ref, { once: true });
   const id = "details-" + project.accent;
   return (
-    <motion.article layout="position" initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: .4 }}>
-      <h3><button className="project" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+    <motion.article ref={ref} className={entered ? "arrived" : ""} layout={paused ? false : "position"}>
+      <h3><button className="project" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
+        onPointerMove={e => {
+          if (paused || e.pointerType === "touch") return;
+          const box = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty("--cursor", (e.clientX - box.left) + "px");
+        }}>
         <ProjectArt accent={project.accent} />
         <span className="name">{project.title}</span>
         <span className="mono">{project.category}</span>
@@ -53,7 +66,7 @@ function ProjectItem({ project, ask }: { project: Project; ask: () => void }) {
       <div id={id}>
         <AnimatePresence initial={false}>
           {open && <motion.div className="expander" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }} transition={{ duration: .32 }}>
+            exit={{ height: 0, opacity: 0 }} transition={{ duration: paused ? 0 : .36, ease: [.22, .78, .2, 1] }}>
             <div className="details">
               <div>
                 <p>{project.description}</p>
@@ -84,7 +97,9 @@ export function Work({ ask }: { ask: () => void }) {
       <Reveal className="project-head">
         <Heading number="01">Selected projects</Heading>
         <div className="filters">{filters.map(option => (
-          <button key={option} onClick={() => setFilter(option)} aria-pressed={option === filter}>{option}</button>
+          <button key={option} onClick={() => setFilter(option)} aria-pressed={option === filter}>
+            {option === filter && <motion.span className="filter-mark" layoutId="project-selection" />}{option}
+          </button>
         ))}</div>
       </Reveal>
       {projects.filter(project => filter === "All" || filter === project.category).map(project =>
@@ -141,12 +156,14 @@ function Skills() {
     <section id="skills" className="wrap section split">
       <Reveal className="skill-visual">
         <Heading number="03">Skills</Heading>
-        <SignalNetwork layers={[[3,6,7,5,2], [4,5,5,4], [2,4,6,3]][selected]} />
+        <SignalNetwork key={group.title} layers={[[3,6,7,5,2], [4,5,5,4], [2,4,6,3]][selected]} />
       </Reveal>
       <div className="skills">
         <div className="filters" role="group" aria-label="Skill groups">
           {skillGroups.map(({ title }, i) => <button key={title} aria-pressed={selected === i}
-            onClick={() => setSelected(i)}>{title}</button>)}
+            onClick={() => setSelected(i)}>
+            {selected === i && <motion.span className="filter-mark" layoutId="skill-selection" />}{title}
+          </button>)}
         </div>
         <div key={group.title} className="skill-list">
           {Object.entries(group.items).map(([name, tools], i) => {
@@ -160,12 +177,18 @@ function Skills() {
 }
 
 export function Background() {
+  const history = useRef<HTMLDivElement>(null);
+  const { paused } = useContext(MotionSettings);
+  const { scrollYProgress } = useScroll({ target: history, offset: ["start 75%", "end 62%"] });
   return (
     <>
       <section className="band" id="about">
         <Reveal className="wrap section split">
-          <Heading number="02">About me</Heading>
-          <div>
+          <div className="location">
+            <Heading number="02">About me</Heading>
+            <MotionArt kind="globe" />
+          </div>
+          <div className="bio">
             <h3>I’m Ramachandran, a full-stack developer in <span className="gradient">{profile.location}.</span></h3>
             <p>I got my start building a Flutter shopping app for sports gear. Working on everything from login screens to API integration got me interested in how the whole application fits together.</p>
             <p>I work with Python, PyTorch and scikit-learn alongside Java, Spring Boot and React. I’ve used LLM APIs, embeddings and retrieval-augmented generation. For this site, I built a small text classifier that runs entirely in your browser.</p>
@@ -175,8 +198,14 @@ export function Background() {
       </section>
       <Skills />
       <section id="experience" className="wrap section split">
-        <Reveal><Heading number="04">Experience</Heading></Reveal>
-        <div>
+        <Reveal className="history-title">
+          <Heading number="04">Experience</Heading>
+          <MotionArt kind="hourglass" />
+        </Reveal>
+        <div className="history" ref={history}>
+          <div className="track" aria-hidden="true">
+            <motion.div style={{ scaleY: paused ? 1 : scrollYProgress }} />
+          </div>
           {timeline.map(item => (
             <Reveal key={item.title} className="entry">
               <span className="mono">{item.date}</span>
@@ -258,6 +287,7 @@ export function Contact() {
             <a href={profile.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight /></a>
             <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight /></a>
           </div>
+          <MotionArt kind="wave" />
         </div>
         <form onSubmit={submitForm} onInput={e => {
           setDraft(emailDraft(new FormData(e.currentTarget)));

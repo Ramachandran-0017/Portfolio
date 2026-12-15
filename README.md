@@ -20,3 +20,9 @@ The portrait sweeps between left and right profiles. Move the pointer horizontal
 `src/portrait.ts` samples a head mesh, torus knot, sphere and plane into particle clouds. A shader animates the plane as a wave field with pointer-controlled ripples. The renderer loads on demand and stops drawing offscreen. The site respects reduced motion and provides manual controls. A static render at `public/portrait.webp` replaces the WebGL scene when necessary.
 
 The head mesh and still derive from [Infinite, 3D Head Scan by Lee Perry-Smith](https://github.com/mrdoob/three.js/tree/r180/examples/models/gltf/LeePerrySmith), distributed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See [the model credit](public/face-license.txt).
+
+## Section animations
+
+Use the pause button in the header to stop motion across the site. Visitors who prefer reduced motion start with animations paused.
+
+`src/MotionArt.tsx` draws the globe, hourglass and waveform on 2D canvases while they are visible. The globe uses latitude slices in `src/data/coastlines.json` derived from [Natural Earth land polygons at 1:110m](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson). Section entrances, project drawings and the skills network use CSS and SVG in `src/Sections.tsx` and `src/index.css`.
