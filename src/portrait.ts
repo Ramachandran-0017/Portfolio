@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Group, LineSegments, Mesh,
-  NormalBlending, OrthographicCamera, Points, Scene, ShaderMaterial, SphereGeometry,
+  NormalBlending, OrthographicCamera, PlaneGeometry, Points, Scene, ShaderMaterial, SphereGeometry,
   TorusKnotGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -10,6 +10,7 @@ export type PortraitOptions = { index: number; paused: boolean; light: boolean }
 
 const vertex = `
   uniform float time, scale, spread, kind;
+  uniform vec2 pointer;
   attribute vec3 seed;
   varying vec3 tint;
   varying float alpha;
@@ -21,7 +22,18 @@ const vertex = `
     float dust = step(.84,seed.x);
     float stray = dust * pow(seed.z, 4.) * 2.8;
     float wind = sin(p.y*2. + time*.7 + p.z);
-    if(kind>1.5) {
+    if(kind>2.5) {
+      // Interference from two travelling waves and a pointer-controlled ripple.
+      vec2 offset = p.xz - pointer*5.;
+      float radius = length(offset);
+      float u = p.x*1.6 + p.z*.73 + time;
+      float v = p.z*2.1 - time*1.35;
+      float wave = 4.*radius - time*2.4;
+      p.y += .8*sin(u) + .48*cos(v) + .42*sin(wave);
+      vec2 slope = vec2(1.28*cos(u), .584*cos(u)-1.008*sin(v))
+                 + 1.68*cos(wave)*offset/max(radius,.001);
+      n = normalMatrix * normalize(vec3(-slope.x,1.,-slope.y));
+    } else if(kind>1.5) {
       p += normal * (.12*sin(4.*p.x + time)*cos(p.y*4. - time*.6));
     }
     p += normal * (stray + spread * (1. + seed.y*4.));
@@ -40,8 +52,10 @@ const vertex = `
     tint = mix(tint, vec3(.8,.95,1.), min(.68,.35*key*key + .28*rim));
     if(light) tint = mix(vec3(.0,.36,.65),vec3(.29,.04,.75),hue);
     float fade = kind<.5 ? smoothstep(-3.35,-.72,p.y) : 1.;
+    if (kind > 2.5) fade = 1. - smoothstep(2.36,3.18,max(abs(position.x),abs(position.z)*1.12));
     alpha = (.23 + seed.y*.77) * glow * fade;
     alpha *= mix(smoothstep(-.15,.12,n.z),.58,dust);
+    if (kind > 2.5) alpha *= .58;
     alpha *= (1.-spread) * (.88 + .12*sin(phase*3.));
     float size = (.87 + seed.z*1.48 + 1.7*step(.982,seed.y));
     #ifdef NETWORK
@@ -129,7 +143,9 @@ export async function mountPortrait(
   camera.position.z = 15;
   const group = new Group();
   scene.add(group);
+  const pointer = new Vector2(), target = new Vector2();
   const uniforms = {
+    pointer: { value: pointer },
     time: { value: 0 }, scale: { value: 1 }, kind: { value: 0 },
     spread: { value: 0 }, light: { value: options.light },
   };
@@ -141,6 +157,7 @@ export async function mountPortrait(
     head,
     new Mesh(new TorusKnotGeometry(1.91, .57, 320, 48, 2, 3)),
     new Mesh(new SphereGeometry(2.63, 120, 80)),
+    new Mesh(new PlaneGeometry(6.35, 5.7).rotateX(-Math.PI/2)),
   ];
   const count = canvas.clientWidth < 600 ? 75000 : 165000;
   const surfaces = new Map<number, ReturnType<typeof sampleSurface>>();
@@ -179,7 +196,6 @@ export async function mountPortrait(
   group.add(core, cloud, web, nodes);
 
   let frame = 0, last = 0, visible = true;
-  const pointer = new Vector2(), target = new Vector2();
   function track(e: PointerEvent) {
     if (options.paused || e.pointerType === "touch") return;
     target.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
@@ -222,11 +238,13 @@ export async function mountPortrait(
     }
     const t = uniforms.time.value;
     const portrait = uniforms.kind.value === 0;
+    const waves = uniforms.kind.value === 3;
     core.visible = portrait;
-    group.scale.setScalar(uniforms.kind.value === 1 ? .87 : 1);
+    group.scale.setScalar(waves || uniforms.kind.value === 1 ? .87 : 1);
     group.rotation.set(
-      (portrait ? -.09 : .3) + pointer.y*.25 + .038*Math.sin(t*.53),
-      (portrait ? -1.03 + .105*Math.sin(t*.4) : .25*t) + pointer.x*.44, 0, "YXZ",
+      (portrait ? -.09 : waves ? .59 : .3) + pointer.y*.25 + .038*Math.sin(t*.53),
+      (portrait ? -1.03 + .105*Math.sin(t*.4) : waves ? .21*Math.sin(t*.25) : .25*t) + pointer.x*.44,
+      waves ? .16 : 0, "YXZ",
     );
     group.position.y = .055*Math.sin(t*.87);
     uniforms.light.value = options.light;

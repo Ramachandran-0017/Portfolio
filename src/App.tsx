@@ -9,7 +9,7 @@ import type { PortraitOptions } from "./portrait";
 import { Work, Background, Contact } from "./Sections";
 import { Assistant } from "./Assistant";
 
-const scenes = ["Neural portrait", "Torus knot", "Signal sphere"];
+const scenes = ["Neural portrait", "Torus knot", "Signal sphere", "Wave field"];
 
 function Header({ light, toggleTheme }: { light: boolean; toggleTheme: () => void }) {
   const [open, setOpen] = useState(false);
@@ -133,9 +133,9 @@ function Hero({ ask, light, paused, toggleMotion }: AskProps & {
           <a href="#projects" className="scroll mono"><ArrowDown /> Scroll to explore</a>
           <div className="controls">
             {!fallback && <>
-              <span className="mono" aria-live="polite"><b>0{index + 1}</b> / 03 <i /> {scenes[index]}</span>
-              <button className="icon" onClick={() => setIndex((index + 2) % 3)} aria-label="Previous scene"><ArrowLeft /></button>
-              <button className="icon" onClick={() => setIndex((index + 1) % 3)} aria-label="Next scene"><ArrowRight /></button>
+              <span className="mono" aria-live="polite"><b>0{index + 1}</b> / 0{scenes.length} <i /> <span key={index}>{scenes[index]}</span></span>
+              <button className="icon" onClick={() => setIndex((index + scenes.length - 1) % scenes.length)} aria-label="Previous scene"><ArrowLeft /></button>
+              <button className="icon" onClick={() => setIndex((index + 1) % scenes.length)} aria-label="Next scene"><ArrowRight /></button>
             </>}
             <button className="icon pause" aria-label={paused ? "Play animations" : "Pause animations"}
               title={paused ? "Play animations" : "Pause animations"} onClick={toggleMotion}>

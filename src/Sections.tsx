@@ -4,7 +4,7 @@ import {
   ArrowRight, ArrowUpRight, Braces, Check, ChevronDown, Cpu, Database,
   Download, Github, Layers, Mail, Server, Smartphone, Sparkles, Terminal,
 } from "lucide-react";
-import { certifications, profile, projects, skills, timeline } from "./data/portfolio";
+import { aiSkills, certifications, learningGoals, profile, projects, skills, timeline } from "./data/portfolio";
 import type { Project } from "./types/portfolio";
 
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
@@ -93,7 +93,71 @@ export function Work({ ask }: { ask: () => void }) {
   );
 }
 
-const icons = [Cpu, Braces, Layers, Server, Database, Terminal, Smartphone];
+const skillGroups = [
+  { title: "AI engineering", items: aiSkills, icons: [Database, Cpu, Sparkles, Braces, Layers] },
+  { title: "Software", items: skills, icons: [Braces, Layers, Server, Database, Terminal, Smartphone, Cpu] },
+  { title: "Learning goals", items: learningGoals, icons: [Check, Sparkles, Server] },
+];
+
+function SignalNetwork({ layers }: { layers: number[] }) {
+  const columns = layers.map((count, col) => Array.from({ length: count }, (_, row) => ({
+    x: 20 + 320 * col / (layers.length - 1),
+    y: 115 + (row - (count - 1) / 2) * 31,
+  })));
+  return (
+    <svg className="signal-network" viewBox="0 0 360 230" aria-hidden="true">
+      <defs>
+        <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="20" x2="340">
+          <stop stopColor="#54dfff" /><stop offset=".55" stopColor="#6b9bff" /><stop offset="1" stopColor="#bb84ff" />
+        </linearGradient>
+      </defs>
+      {columns.slice(1).map((column, col) => (
+        <g key={col} fill="none" stroke="url(#signal)" strokeWidth="1">
+          {column.map((end, j) => columns[col].map((start, i) => {
+            const mid = (end.x + start.x) / 2;
+            const path = `M${start.x},${start.y} C${mid},${start.y} ${mid},${end.y} ${end.x},${end.y}`;
+            return <g key={i + "-" + j}>
+              <path d={path} opacity=".26" />
+              {(i+j) % 3 === 0 && <path d={path} pathLength="100" className="signal"
+                style={{ animationDelay: (col*.62 + i*.13 - 3.6) + "s" }} />}
+            </g>;
+          }))}
+        </g>
+      ))}
+      {columns.map((column, col) => <g key={col} fill="url(#signal)">
+        {column.map(({ x, y }, row) => <g key={row}>
+          <circle cx={x} cy={y} r="9" className="halo" style={{ animationDelay: (col*.62 + row*.13 - 3.6) + "s" }} />
+          <circle cx={x} cy={y} r="4" stroke="var(--bg)" strokeWidth="1.5" />
+        </g>)}
+      </g>)}
+    </svg>
+  );
+}
+
+function Skills() {
+  const [selected, setSelected] = useState(0);
+  const group = skillGroups[selected];
+  return (
+    <section id="skills" className="wrap section split">
+      <Reveal className="skill-visual">
+        <Heading number="03">Skills</Heading>
+        <SignalNetwork layers={[[3,6,7,5,2], [4,5,5,4], [2,4,6,3]][selected]} />
+      </Reveal>
+      <div className="skills">
+        <div className="filters" role="group" aria-label="Skill groups">
+          {skillGroups.map(({ title }, i) => <button key={title} aria-pressed={selected === i}
+            onClick={() => setSelected(i)}>{title}</button>)}
+        </div>
+        <div key={group.title} className="skill-list">
+          {Object.entries(group.items).map(([name, tools], i) => {
+            const Icon = group.icons[i] ?? Braces;
+            return <Reveal key={name} className="skill"><h3><Icon />{name}</h3><Tags items={tools} /></Reveal>;
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function Background() {
   return (
@@ -104,18 +168,12 @@ export function Background() {
           <div>
             <h3>I’m Ramachandran, a full-stack developer in <span className="gradient">{profile.location}.</span></h3>
             <p>I got my start building a Flutter shopping app for sports gear. Working on everything from login screens to API integration got me interested in how the whole application fits together.</p>
-            <p>Today I work with Java, Spring Boot and React. I’m exploring what small AI models can do in a browser, starting with the assistant on this site.</p>
+            <p>I work with Python, PyTorch and scikit-learn alongside Java, Spring Boot and React. I’ve used LLM APIs, embeddings and retrieval-augmented generation. For this site, I built a small text classifier that runs entirely in your browser.</p>
             <a className="text-link" target="_blank" rel="noreferrer" href={profile.resume}>View résumé <ArrowUpRight /></a>
           </div>
         </Reveal>
       </section>
-      <section id="skills" className="wrap section split">
-        <Reveal><Heading number="03">Skills</Heading></Reveal>
-        <div className="skills">{Object.entries(skills).map(([name, tools], index) => {
-          const Icon = icons[index] ?? Braces;
-          return <Reveal key={name} className="skill"><h3><Icon />{name}</h3><Tags items={tools} /></Reveal>;
-        })}</div>
-      </section>
+      <Skills />
       <section id="experience" className="wrap section split">
         <Reveal><Heading number="04">Experience</Heading></Reveal>
         <div>
@@ -143,22 +201,36 @@ export function Background() {
 
 export function Contact() {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [draft, setDraft] = useState("");
 
   async function submitForm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (status === "sending") return;
     const form = e.currentTarget;
+    const data = new FormData(form);
+    const body = `${data.get("message")}\r\n\r\n${data.get("name")}\r\n${data.get("email")}`;
+    setDraft(`mailto:${profile.email}?subject=Portfolio%20inquiry&body=${encodeURIComponent(body)}`);
     setStatus("sending");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetch("https://formsubmit.co/ajax/" + profile.email, {
         method: "POST",
         headers: { Accept: "application/json" },
-        body: new FormData(form),
+        body: data,
+        signal: controller.signal,
       });
-      if (!response.ok || String((await response.json()).success) !== "true") throw new Error();
+      const result = await response.json();
+      if (!response.ok || String(result.success) !== "true" || /activat|confirm your email/i.test(result.message)) {
+        throw new Error("Submission was not confirmed");
+      }
       form.reset();
+      setDraft("");
       setStatus("success");
     } catch {
       setStatus("error");
+    } finally {
+      window.clearTimeout(timeout);
     }
   }
 
@@ -175,19 +247,23 @@ export function Contact() {
           </div>
         </div>
         <form onSubmit={submitForm} onInput={() => { if (status !== "sending") setStatus("idle"); }}>
-          <label>Name<input name="name" required autoComplete="name" /></label>
-          <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-          <label>Message<textarea name="message" rows={5} required /></label>
+          <label>Name<input name="name" required autoComplete="name" readOnly={status === "sending"} /></label>
+          <label>Email<input name="email" type="email" required autoComplete="email" readOnly={status === "sending"} /></label>
+          <label>Message<textarea name="message" rows={5} required readOnly={status === "sending"} /></label>
           <input type="hidden" name="_subject" value={"New Portfolio Contact — " + profile.name} />
           <input type="hidden" name="_template" value="table" />
           <input type="hidden" name="_captcha" value="true" />
           <input type="text" name="_honey" tabIndex={-1} autoComplete="off" hidden />
           <button className="button primary" disabled={status === "sending"}>
-            {status === "sending" ? "Sending…" : "Send message"} <ArrowRight />
+            {status === "sending" ? "Sending…" : "Send message"}
+            {status === "sending" ? <span className="spinner" /> : <ArrowRight />}
           </button>
           <div role="status">
-            {status === "success" && "Thanks for getting in touch. Your message was sent."}
-            {status === "error" && "Your message couldn’t be sent. Try again or use the email link."}
+            {status === "success" && <span className="receipt"><Check /> Thanks! Your message was submitted.</span>}
+            {status === "error" && <div className="delivery-error">
+              <p>The form couldn’t confirm delivery. Your message is still here. Try again or send it from your email app.</p>
+              <a className="text-link" href={draft}><Mail />Open email draft</a>
+            </div>}
           </div>
         </form>
       </Reveal>

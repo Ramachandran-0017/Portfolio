@@ -11,10 +11,10 @@ Run `npm ci`, then `npm run dev`. Open the displayed URL including `/Portfolio/`
 - Update profile links, skills, work, education and certifications in `src/data/portfolio.ts`. Replace `public/resume.pdf` when the résumé changes.
 - Edit the introduction in `src/App.tsx` and the biography in `src/Sections.tsx`.
 - `src/Assistant.tsx` fits a nearest-neighbor classifier to short example questions. It ranks normalized TF-IDF vectors by cosine similarity and returns a prepared answer or a fallback. It has no API key, server or conversation memory. Update the examples and responses alongside the profile, including each project's `queries` field.
-- The contact form in `src/Sections.tsx` sends messages through FormSubmit to `profile.email`. A new recipient may need to confirm their address with FormSubmit before receiving submissions.
+- The contact form in `src/Sections.tsx` sends messages through FormSubmit to `profile.email`. The recipient may need to activate the address with FormSubmit. If submission fails or times out, the form keeps the message and offers a prefilled email draft. Only inbox receipt confirms delivery.
 
 ## Three.js artwork
 
-`src/portrait.ts` samples a mesh, torus knot and sphere into particle clouds. The renderer loads on demand and stops drawing offscreen. The site respects reduced motion and provides manual controls. A static render at `public/portrait.webp` replaces the WebGL scene when necessary.
+`src/portrait.ts` samples a head mesh, torus knot, sphere and plane into particle clouds. A shader animates the plane as a wave field with pointer-controlled ripples. The renderer loads on demand and stops drawing offscreen. The site respects reduced motion and provides manual controls. A static render at `public/portrait.webp` replaces the WebGL scene when necessary.
 
 The head mesh and still derive from [Infinite, 3D Head Scan by Lee Perry-Smith](https://github.com/mrdoob/three.js/tree/r180/examples/models/gltf/LeePerrySmith), distributed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See [the model credit](public/face-license.txt).

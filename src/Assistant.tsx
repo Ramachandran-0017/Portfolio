@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { ArrowUp, ArrowUpRight, Sparkles, X } from "lucide-react";
-import { certifications, profile, projects, timeline } from "./data/portfolio";
+import { aiSkills, certifications, learningGoals, profile, projects, timeline } from "./data/portfolio";
 
 type Answer = { text: string; label: string; href: string };
 type Topic = Answer & { examples: string[] };
@@ -18,8 +18,18 @@ const topics: Topic[] = [
   },
   {
     examples: ["skills", "languages programming", "tech stack technologies tools", "frameworks databases", "backend frontend"],
-    text: "His main stack is Java, Spring Boot, React and SQL. He also works with Flutter for mobile and TypeScript and Three.js for interactive web projects.",
+    text: "He uses Python, scikit-learn and PyTorch for machine learning, Java and Spring Boot for backend services, React and TypeScript for the web, and Flutter for mobile.",
     label: "View skills", href: "#skills",
+  },
+  {
+    examples: ["AI skills", "AI engineer", "machine learning skills", "generative AI", "NLP", "RAG", ...Object.values(aiSkills).flat()],
+    text: "Ramachandran has worked with Python, NumPy, pandas, scikit-learn and PyTorch, as well as LLM APIs, embeddings and retrieval-augmented generation (RAG). This assistant uses TF-IDF and cosine similarity for local search.",
+    label: "AI engineering skills", href: "#skills",
+  },
+  {
+    examples: ["learning goals", "learning next", "MLOps", ...Object.values(learningGoals).flat()],
+    text: "His learning goals include evaluating models, working with vector databases and deploying AI services with FastAPI and Docker.",
+    label: "Explore skills", href: "#skills",
   },
   {
     examples: ["work experience", "internship intern", "where worked companies", "mobile development flutter android", "Hackwit"],
@@ -130,7 +140,7 @@ export function Assistant({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
         </div>
         <p>Ask about Ramachandran’s work. Questions stay in your browser and match answers from this portfolio.</p>
         <div className="suggestions">
-          {["What AI projects has he built?", "Which project uses Spring Boot?", "What’s his experience?", "How can I contact him?"].map(q =>
+          {["What are his AI skills?", "Which project uses Spring Boot?", "What’s his experience?", "How can I contact him?"].map(q =>
             <button key={q} onClick={() => ask(q)}>{q}</button>)}
         </div>
         <div aria-live="polite">

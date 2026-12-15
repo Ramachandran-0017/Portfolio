@@ -323,3 +323,37 @@ dialog::backdrop { background: #030612ac; backdrop-filter: blur(9px) }
   footer { gap: 4px 16px }
   footer span { width: 100% }
 }
+
+/* A pulse travels through each layer as the skill groups change. */
+.controls .mono span,.receipt,.delivery-error { animation: enter .35s ease-out }
+.skill-visual { align-self: start; position: sticky; top: 120px }
+.signal-network { width: 100%; height: auto; margin-top: 44px; overflow: visible; display: block }
+.signal { stroke-width: 2.2; stroke-dasharray: 21 120; stroke-linecap: round; animation: transmit 3.6s linear infinite }
+.halo { opacity: .17; animation: fire 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
+@keyframes transmit { 0% { stroke-dashoffset: 21 } 20%,100% { stroke-dashoffset: -100 } }
+@keyframes fire { 0%,16%,100% { opacity: .14; transform: scale(.9) } 6% { opacity: .53; transform: scale(1.32) } }
+.skills .filters { margin-bottom: 24px }
+.skills .filters button[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
+.skill-list { animation: enter .35s ease-out }
+.tags span { transition: transform .25s, border-color .25s, color .25s }
+.tags span:hover { transform: translateY(-3px); border-color: var(--accent); color: var(--text) }
+.intro .gradient { background-size: 170% 100%; background-image: linear-gradient(103deg,#60dcff,#6899ff 29%,#b38aff 57%,#6899ff 84%,#60dcff); animation: shimmer 8s ease-in-out infinite alternate }
+.light .intro .gradient { background-image: linear-gradient(103deg,#0077a3,#235edb 32%,#743acc 58%,#0077a3) }
+@keyframes shimmer { to { background-position: 100% 50% } }
+.spinner { width: 16px; height: 16px; border: 2px solid; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+.receipt { display: flex; align-items: center; gap: 10px; color: var(--accent) }
+.delivery-error { border-left: 2px solid var(--accent); padding-left: 18px }
+#contact .delivery-error p { max-width: 50ch }
+.delivery-error .text-link { margin-top: 4px }
+@media (max-width: 57em) {
+  .skill-visual { position: static; display: flex; align-items: center; justify-content: space-between }
+  .signal-network { width: min(46%,230px); margin: 0 }
+}
+@media (max-width: 30em) {
+  .skills .filters { justify-content: space-between; gap: 0 }
+  .skills .filters button { padding-inline: 8px; font-size: clamp(11px,3.35vw,14px) }
+}
+@media (max-width: 23em) {
+  .skills .filters button { padding-inline: 5px }
+}

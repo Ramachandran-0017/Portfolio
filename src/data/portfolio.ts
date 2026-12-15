@@ -9,14 +9,28 @@ export const profile = {
   resume: import.meta.env.BASE_URL + "resume.pdf",
 };
 
+export const aiSkills = {
+  "Python & data": ["Python", "NumPy", "pandas", "SQL"],
+  "Machine learning": ["scikit-learn", "PyTorch", "Nearest neighbors", "Text classification"],
+  "Generative AI": ["LLM APIs", "Embeddings", "Retrieval-augmented generation (RAG)"],
+  "Natural language processing": ["Text preprocessing", "Tokenization", "TF-IDF"],
+  "Search & retrieval": ["Vector normalization", "Cosine similarity", "Relevance thresholds"],
+};
+
+export const learningGoals = {
+  "Model evaluation": ["Precision & recall", "Retrieval evaluation", "LLM evaluation"],
+  "AI applications": ["Prompt engineering", "Vector databases", "Tool calling"],
+  "Deployment & MLOps": ["FastAPI", "Docker", "Model serving", "Monitoring"],
+};
+
 export const skills = {
-  "AI & Graphics": ["Text classification", "TF-IDF", "Three.js", "GLSL"],
-  "Languages": ["Java", "JavaScript", "TypeScript", "SQL"],
+  "Languages": ["Python", "Java", "JavaScript", "TypeScript", "SQL"],
   "Frontend": ["React", "HTML5", "CSS3", "Bootstrap", "Motion"],
   "Backend": ["Spring Boot", "RESTful APIs"],
   "Databases": ["PostgreSQL", "MySQL", "SQL"],
   "Tools & Practices": ["Git", "GitHub", "Postman", "Agile / Scrum basics"],
   "Mobile": ["Flutter", "Android Application Development"],
+  "3D graphics": ["Three.js", "GLSL", "WebGL"],
 };
 
 export const projects: Project[] = [
