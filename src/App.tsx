@@ -9,6 +9,7 @@ import type { PortraitOptions } from "./portrait";
 import { Work, Background, Contact } from "./Sections";
 import { Assistant } from "./Assistant";
 import { MotionSettings } from "./MotionArt";
+import { ParticleField } from "./ParticleField";
 
 const scenes = ["Neural portrait", "Torus knot", "Signal sphere", "Wave field"];
 
@@ -177,6 +178,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={paused ? "always" : "never"}>
       <MotionSettings.Provider value={{ light, paused }}>
+        <ParticleField />
         <a className="skip" href="#main">Skip to content</a>
         <Header light={light} toggleTheme={() => setLight(!light)} paused={paused} toggleMotion={() => setPaused(!paused)} />
         <main id="main">

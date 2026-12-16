@@ -15,7 +15,7 @@ Run `npm ci`, then `npm run dev`. Open the displayed URL including `/Portfolio/`
 
 ## Three.js artwork
 
-The portrait starts facing forward. Move the pointer to guide its gaze left, right, up or down. It holds the last pose when the pointer stops. Drag any scene horizontally to spin it in either direction. When the canvas has keyboard focus, the arrow keys turn the scene in 15° steps and Home centers it. Pausing motion disables pointer tracking while keeping drag and keyboard controls available.
+The portrait starts facing forward. The eyes follow the pointer slightly ahead of the head. It holds the last pose when the pointer stops, with an occasional blink. Drag any scene horizontally to spin it in either direction. When the canvas has keyboard focus, the arrow keys turn the scene in 15° steps and Home centers it. Pausing motion disables pointer tracking and blinking while keeping drag and keyboard controls available.
 
 `src/portrait.ts` samples a head mesh, torus knot, sphere and plane into particle clouds. A shader animates the plane as a wave field with pointer-controlled ripples. The renderer loads on demand and stops drawing offscreen. The site respects reduced motion and provides manual controls. A static render at `public/portrait.webp` replaces the WebGL scene when necessary.
 
@@ -25,4 +25,6 @@ The head mesh and still derive from [Infinite, 3D Head Scan by Lee Perry-Smith](
 
 Use the pause button in the header to stop motion across the site. Visitors who prefer reduced motion start with animations paused.
 
-`src/MotionArt.tsx` draws the globe, hourglass and waveform on 2D canvases while they are visible. The globe uses latitude slices in `src/data/coastlines.json` derived from [Natural Earth land polygons at 1:110m](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson). Section entrances, project drawings and the skills network use CSS and SVG in `src/Sections.tsx` and `src/index.css`.
+`src/ParticleField.tsx` draws a pointer-responsive network behind the page. Section transitions use native scroll timelines where supported. The skills map in `src/SkillBrain.tsx` uses Three.js to rotate and project a procedural point cloud onto a canvas. Its markers correspond to the selected skill group in list order. Select a marker, use the arrow buttons or choose a skill heading to highlight it.
+
+`src/MotionArt.tsx` draws the globe, hourglass and waveform on 2D canvases while they are visible. The globe uses latitude slices in `src/data/coastlines.json` derived from [Natural Earth land polygons at 1:110m](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson).

@@ -88,11 +88,11 @@ nav a[aria-current]::after,nav a:hover::after { transform: scaleX(1) }
   background: radial-gradient(ellipse 40% 60% at 75% 49%,#3348b423,transparent),
               radial-gradient(ellipse 32% 46% at 89% 46%,#572a9e13,transparent);
 }
-#home::after {
-  content: ''; position: absolute; inset: 0; z-index: -2;
-  background-image: radial-gradient(circle, var(--subtle) .7px, transparent .9px);
-  background-size: 26px 26px; opacity: .23; mask-image: linear-gradient(112deg, transparent 26%,black 74%, transparent);
+.particle-field {
+  position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1;
+  mask-image: linear-gradient(100deg,black,#0006 28%,#0005 68%,black);
 }
+.light .particle-field { opacity: .74 }
 .hero { position: relative; display: flex; align-items: center; min-height: max(720px,100svh); padding-block: 116px 100px }
 .intro { position: relative; width: 57%; z-index: 1 }
 .intro > * { animation: enter .85s cubic-bezier(.2,.7,.2,1) backwards }
@@ -145,10 +145,10 @@ h1 .gradient { padding-right: .06em }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px #57ffc219 } 50% { box-shadow: 0 0 0 7px #57ffc209,0 0 20px #57ffc259 } }
 .paused { scroll-behavior: auto }
 .paused *,.paused *::before,.paused *::after { transition: none !important }
-.paused *:not(.signal,.halo,.gradient,.scroll svg,.status span),.paused *::before,.paused *::after {
+.paused *:not(.gradient,.scroll svg,.status span),.paused *::before,.paused *::after {
   animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
 }
-.paused :is(.signal,.halo,.gradient,.scroll svg,.status span) { animation-play-state: paused !important }
+.paused :is(.gradient,.scroll svg,.status span) { animation-play-state: paused !important }
 
 
 @media (max-width: 68em) {
@@ -205,7 +205,7 @@ h1 .gradient { padding-right: .06em }
 }
 
 /* Work and background */
-.band { background: var(--surface); border-block: 1px solid var(--border) }
+.band { background: color-mix(in srgb, var(--surface) 64%, transparent); border-block: 1px solid var(--border) }
 .section { padding-block: clamp(76px,8.8vw,145px) }
 h2,h3 { font-family: var(--title); line-height: 1.13; font-weight: 600; letter-spacing: -.05em }
 h2 { font-size: clamp(38px,4.2vw,66px) }
@@ -255,10 +255,10 @@ li svg { width: 16px; color: var(--accent); margin-top: 2px }
 .text-link:hover,.response a:hover { color: var(--text) }
 #about h3 { font-size: clamp(30px,3.2vw,52px); line-height: 1.2 }
 #about p { font-size: clamp(16px,1.27vw,19px) }
-.skill { padding-block: 23px; border-top: 1px solid var(--border) }
+.skill { padding-block: 13px 23px; border-top: 1px solid var(--border) }
 .skill h3 { font-size: 21px; gap: 14px; letter-spacing: -.03em }
 .skill svg { color: var(--accent) }
-.skill .tags { margin: 13px 0 0 34px }
+.skill .tags { margin: 3px 0 0 34px }
 #experience { border-top: 1px solid var(--border) }
 .entry { padding: 0 0 56px 32px; position: relative }
 .entry::before { content: ''; border-radius: 100%; background: var(--accent); box-shadow: 0 0 14px #7c9aff88; width: 9px; height: 9px; position: absolute; top: 9px; left: -5px }
@@ -331,14 +331,41 @@ dialog::backdrop { background: #030612ac; backdrop-filter: blur(9px) }
   footer span { width: 100% }
 }
 
-/* A pulse travels through each layer as the skill groups change. */
+/* Interactive 3D skill map */
 .controls .mono span,.receipt,.delivery-error { animation: enter .35s ease-out }
 .skill-visual { align-self: start; position: sticky; top: 120px }
-.signal-network { width: 100%; height: auto; margin-top: 44px; overflow: visible; display: block }
-.signal { stroke-width: 2.2; stroke-dasharray: 21 120; stroke-linecap: round; animation: transmit 3.6s linear infinite }
-.halo { opacity: .17; animation: fire 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
-@keyframes transmit { 0% { stroke-dashoffset: 21 } 20%,100% { stroke-dashoffset: -100 } }
-@keyframes fire { 0%,16%,100% { opacity: .14; transform: scale(.9) } 6% { opacity: .53; transform: scale(1.32) } }
+.brain {
+  position: relative; width: 100%; aspect-ratio: 440 / 344; margin: 20px auto 10px;
+  background: radial-gradient(ellipse closest-side,#3159c32b,transparent);
+}
+.brain canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y pinch-zoom }
+.brain canvas:active { cursor: grabbing }
+.brain button {
+  position: absolute; width: min(44px,13%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.brain button::before,.brain button::after {
+  content: ""; position: absolute; border-radius: 50%; transition: scale .24s, background-color .2s;
+}
+.brain button::before {
+  width: 8px; height: 8px; background: white; box-shadow: 0 0 6px #fff,0 0 14px #50c3ff;
+}
+.brain button::after { width: 18px; height: 18px; border: 1px solid #adcdff; background: #79bcff23 }
+.brain button:is(:hover,[aria-pressed=true])::after {
+  scale: 1.64; background: #32c8ff30; border-color: #6de6ff; box-shadow: 0 0 20px #31ceffa1;
+}
+.brain button[aria-pressed=true]::before { scale: 1.3; background: #aeffff }
+.light .brain button::before { background: #2853bd; box-shadow: 0 0 9px #2b52d4 }
+.light .brain button::after { border-color: #365be0 }
+.brain-caption { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; text-align: center }
+.brain-caption .icon { border: 1px solid var(--outline) }
+.brain-caption .icon:hover { border-color: var(--accent) }
+.brain-caption .mono { color: var(--accent) }
+.brain-caption strong { display: block; font: 600 17px/1.2 var(--title); letter-spacing: -.02em; animation: enter .3s var(--ease-out) }
+.brain-caption { min-height: 68px }
+.skill h3 button { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; letter-spacing: inherit; padding: 10px 0 }
+.skill h3 .mono { margin-left: auto; color: var(--subtle) }
+.skill.highlighted h3 button,.skill.highlighted h3 .mono { color: var(--accent) }
 .skills .filters { margin-bottom: 24px }
 .skills .filters button[aria-pressed=true] { color: var(--accent) }
 .skills .filter-mark { border-color: var(--accent) }
@@ -355,8 +382,10 @@ dialog::backdrop { background: #030612ac; backdrop-filter: blur(9px) }
 #contact .delivery-error p { max-width: 50ch }
 .delivery-error .text-link { margin-top: 4px }
 @media (max-width: 57em) {
-  .skill-visual { position: static; display: flex; align-items: center; justify-content: space-between }
-  .signal-network { width: min(46%,230px); margin: 0 }
+  .skill-visual { position: static }
+  .brain,.brain-caption { max-width: 385px }
+  .brain-caption { margin-inline: auto }
+  .brain { margin-block: 8px }
 }
 @media (max-width: 30em) {
   .skills .filters { justify-content: space-between; gap: 0 }
@@ -447,11 +476,33 @@ article.arrived .details > div { animation: enter .48s var(--ease-out) backwards
 article.arrived .details > div + div { animation-delay: .07s }
 @keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1 } to { stroke-dasharray: 1; stroke-dashoffset: 0 } }
 
+/* Reversible transitions follow the viewport without intercepting scroll. */
+@supports (animation-timeline: view()) {
+  .motion-enabled main > section:not(#home):not(:focus-within) {
+    animation: scene-in linear backwards;
+    animation-timeline: view(block);
+    animation-range: entry 0% entry 28%;
+  }
+  @keyframes scene-in {
+    from { opacity: .22; translate: 0 30px }
+    to { opacity: 1; translate: 0 0 }
+  }
+  .motion-enabled #home .intro {
+    animation: scene-away linear both;
+    animation-timeline: view(block);
+    animation-range: exit 0% exit 95%;
+  }
+  @keyframes scene-away {
+    to { opacity: .1; translate: 0 -32px; scale: .965 }
+  }
+}
+.arrived h2 .title-line { animation: unmask .73s var(--ease-out) backwards }
+
 /* Location, skills, and the scroll-driven experience track */
 .globe,.hourglass,.wave { display: block; height: auto }
 .globe,.hourglass { width: min(100%,360px); aspect-ratio: 360 / 338; margin: 18px auto -26px 0 }
 .bio { align-self: center }
-.arrived .globe,.arrived .hourglass,.arrived .signal-network { animation: orbit-in .9s var(--ease-out) backwards }
+.arrived .globe,.arrived .hourglass,.arrived .brain { animation: orbit-in .9s var(--ease-out) backwards }
 @keyframes orbit-in { from { opacity: 0; transform: scale(.86) rotate(-5deg) } }
 .skill { position: relative }
 .skill.arrived h3 { animation: enter .42s var(--ease-out) backwards }
@@ -460,7 +511,7 @@ article.arrived .details > div + div { animation-delay: .07s }
   content: ""; position: absolute; top: -1px; height: 1px; inset-inline: 0;
   background: var(--gradient); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease-out);
 }
-.skill:hover::before { transform: scaleX(1) }
+.skill.highlighted::before { transform: scaleX(1) }
 .history-title { position: sticky; top: 120px; align-self: start }
 .history { position: relative }
 .track { position: absolute; top: 12px; bottom: 0; left: 0; width: 1px; background: var(--border) }

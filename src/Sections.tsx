@@ -1,12 +1,14 @@
-import { useContext, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useContext, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useInView, useScroll } from "motion/react";
 import {
-  ArrowRight, ArrowUpRight, Braces, Check, ChevronDown, Cpu, Database,
+  ArrowLeft, ArrowRight, ArrowUpRight, Braces, Check, ChevronDown, Cpu, Database,
   Download, Github, Layers, Mail, Server, Smartphone, Sparkles, Terminal,
 } from "lucide-react";
 import { aiSkills, certifications, learningGoals, profile, projects, skills, timeline } from "./data/portfolio";
 import type { Project } from "./types/portfolio";
 import { MotionArt, MotionSettings } from "./MotionArt";
+
+const SkillBrain = lazy(() => import("./SkillBrain"));
 
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -114,61 +116,54 @@ const skillGroups = [
   { title: "Learning goals", items: learningGoals, icons: [Check, Sparkles, Server] },
 ];
 
-function SignalNetwork({ layers }: { layers: number[] }) {
-  const columns = layers.map((count, col) => Array.from({ length: count }, (_, row) => ({
-    x: 20 + 320 * col / (layers.length - 1),
-    y: 115 + (row - (count - 1) / 2) * 31,
-  })));
-  return (
-    <svg className="signal-network" viewBox="0 0 360 230" aria-hidden="true">
-      <defs>
-        <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="20" x2="340">
-          <stop stopColor="#54dfff" /><stop offset=".55" stopColor="#6b9bff" /><stop offset="1" stopColor="#bb84ff" />
-        </linearGradient>
-      </defs>
-      {columns.slice(1).map((column, col) => (
-        <g key={col} fill="none" stroke="url(#signal)" strokeWidth="1">
-          {column.map((end, j) => columns[col].map((start, i) => {
-            const mid = (end.x + start.x) / 2;
-            const path = `M${start.x},${start.y} C${mid},${start.y} ${mid},${end.y} ${end.x},${end.y}`;
-            return <g key={i + "-" + j}>
-              <path d={path} opacity=".26" />
-              {(i+j) % 3 === 0 && <path d={path} pathLength="100" className="signal"
-                style={{ animationDelay: (col*.62 + i*.13 - 3.6) + "s" }} />}
-            </g>;
-          }))}
-        </g>
-      ))}
-      {columns.map((column, col) => <g key={col} fill="url(#signal)">
-        {column.map(({ x, y }, row) => <g key={row}>
-          <circle cx={x} cy={y} r="9" className="halo" style={{ animationDelay: (col*.62 + row*.13 - 3.6) + "s" }} />
-          <circle cx={x} cy={y} r="4" stroke="var(--bg)" strokeWidth="1.5" />
-        </g>)}
-      </g>)}
-    </svg>
-  );
-}
-
 function Skills() {
+  const section = useRef<HTMLElement>(null);
+  const nearby = useInView(section, { once: true, margin: "320px 0px" });
   const [selected, setSelected] = useState(0);
+  const [active, setActive] = useState(0);
+  const [preview, setPreview] = useState<number | null>(null);
   const group = skillGroups[selected];
+  const names = Object.keys(group.items);
+  const current = preview ?? active;
+  function select(index: number) {
+    setPreview(null);
+    setActive((index + names.length) % names.length);
+  }
   return (
-    <section id="skills" className="wrap section split">
+    <section ref={section} id="skills" className="wrap section split">
       <Reveal className="skill-visual">
         <Heading number="03">Skills</Heading>
-        <SignalNetwork key={group.title} layers={[[3,6,7,5,2], [4,5,5,4], [2,4,6,3]][selected]} />
+        <Suspense fallback={<div className="brain" />}>
+          {nearby ? <SkillBrain names={names} active={current} select={select} /> : <div className="brain" />}
+        </Suspense>
+        <div className="brain-caption">
+          <button className="icon" aria-label="Previous skill" onClick={() => select(active-1)}><ArrowLeft /></button>
+          <div aria-live="polite" aria-atomic="true">
+            <span className="mono">0{current+1} / 0{names.length}</span>
+            <strong key={names[current]}>{names[current]}</strong>
+          </div>
+          <button className="icon" aria-label="Next skill" onClick={() => select(active+1)}><ArrowRight /></button>
+        </div>
       </Reveal>
       <div className="skills">
         <div className="filters" role="group" aria-label="Skill groups">
           {skillGroups.map(({ title }, i) => <button key={title} aria-pressed={selected === i}
-            onClick={() => setSelected(i)}>
+            onClick={() => { setSelected(i); select(0); }}>
             {selected === i && <motion.span className="filter-mark" layoutId="skill-selection" />}{title}
           </button>)}
         </div>
         <div key={group.title} className="skill-list">
           {Object.entries(group.items).map(([name, tools], i) => {
             const Icon = group.icons[i] ?? Braces;
-            return <Reveal key={name} className="skill"><h3><Icon />{name}</h3><Tags items={tools} /></Reveal>;
+            return <Reveal key={name} className={current === i ? "skill highlighted" : "skill"}>
+              <div onPointerEnter={e => { if (e.pointerType === "mouse") setPreview(i); }}
+                onPointerLeave={() => setPreview(null)}>
+                <h3><button aria-pressed={active === i} onClick={() => select(i)}>
+                  <Icon />{name}<span className="mono">0{i+1}</span>
+                </button></h3>
+                <Tags items={tools} />
+              </div>
+            </Reveal>;
           })}
         </div>
       </div>
