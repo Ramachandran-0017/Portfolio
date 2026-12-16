@@ -15,7 +15,7 @@ Run `npm ci`, then `npm run dev`. Open the displayed URL including `/Portfolio/`
 
 ## Three.js artwork
 
-The portrait sweeps between left and right profiles. Move the pointer horizontally to guide it, or drag any scene to spin it in either direction. When the canvas has keyboard focus, the arrow keys turn the scene in 15° steps and Home centers it. Pause motion to hold a manual angle.
+The portrait starts facing forward. Move the pointer to guide its gaze left, right, up or down. It holds the last pose when the pointer stops. Drag any scene horizontally to spin it in either direction. When the canvas has keyboard focus, the arrow keys turn the scene in 15° steps and Home centers it. Pausing motion disables pointer tracking while keeping drag and keyboard controls available.
 
 `src/portrait.ts` samples a head mesh, torus knot, sphere and plane into particle clouds. A shader animates the plane as a wave field with pointer-controlled ripples. The renderer loads on demand and stops drawing offscreen. The site respects reduced motion and provides manual controls. A static render at `public/portrait.webp` replaces the WebGL scene when necessary.
 

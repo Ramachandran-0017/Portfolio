@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Group, LineSegments, Mesh,
-  NormalBlending, OrthographicCamera, PlaneGeometry, Points, Scene, ShaderMaterial, SphereGeometry,
+  NormalBlending, OrthographicCamera, PlaneGeometry, Points, Quaternion, Scene, ShaderMaterial, SphereGeometry,
   TorusKnotGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -8,7 +8,42 @@ import { MeshSurfaceSampler } from "three/addons/math/MeshSurfaceSampler.js";
 
 export type PortraitOptions = { index: number; paused: boolean; light: boolean };
 
+// Ease toward a new gaze without overshooting or depending on the frame rate.
+class HeadAxis {
+  angle = 0;
+  target = 0;
+  velocity = 0;
+
+  hold(angle = this.angle) {
+    this.angle = this.target = angle;
+    this.velocity = 0;
+  }
+
+  step(dt: number, rate: number) {
+    const offset = this.angle - this.target;
+    const change = this.velocity + rate * offset;
+    const decay = Math.exp(-rate * dt);
+    this.angle = this.target + (offset + change * dt) * decay;
+    this.velocity = (this.velocity - rate * change * dt) * decay;
+    if (Math.abs(this.angle - this.target) < .0005 && Math.abs(this.velocity) < .005) {
+      this.hold(this.target);
+    }
+  }
+}
+
+// Counter-rotate the lower neck, tapering to the full head turn at the jaw.
+// Use the same deformation for the solid scan, dots and connecting lines.
+const neck = `
+  uniform vec4 inverseTurn;
+  vec3 pose(vec3 p) {
+    float base = 1. - smoothstep(-2.95, -.85, position.y + max(position.z, 0.) * .42);
+    vec4 q = normalize(mix(vec4(0.,0.,0.,1.), inverseTurn, base));
+    return p + 2. * cross(q.xyz, cross(q.xyz, p) + q.w * p);
+  }
+`;
+
 const vertex = `
+  ${neck}
   uniform float time, scale, spread, kind;
   uniform vec2 pointer;
   attribute vec3 seed;
@@ -38,6 +73,10 @@ const vertex = `
     }
     p += normal * (stray + spread * (1. + seed.y*4.));
     p += (stray + spread)*vec3(.35*sin(phase),.3*cos(phase*.7),.4*wind);
+    if (kind < .5) {
+      p = pose(p);
+      n = normalMatrix * pose(normal);
+    }
     vec4 view = modelViewMatrix * vec4(p,1.);
     float x = view.x;
     float y = view.y;
@@ -143,9 +182,11 @@ export async function mountPortrait(
   camera.position.z = 15;
   const group = new Group();
   scene.add(group);
+  const identity = new Quaternion();
   const pointer = new Vector2(), target = new Vector2();
   const uniforms = {
     pointer: { value: pointer },
+    inverseTurn: { value: new Quaternion() },
     time: { value: 0 }, scale: { value: 1 }, kind: { value: 0 },
     spread: { value: 0 }, light: { value: options.light },
   };
@@ -173,11 +214,12 @@ export async function mountPortrait(
   const core = new Mesh(head.geometry, new ShaderMaterial({
     uniforms, transparent: true,
     vertexShader: `
+      ${neck}
       varying vec3 vNormal, pos;
       void main() {
-        vNormal = normalMatrix * normal;
+        vNormal = normalMatrix * pose(normal);
         pos = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position - normal*.016,1.);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pose(position - normal*.016),1.);
       }`,
     fragmentShader: `
       uniform bool light;
@@ -201,33 +243,30 @@ export async function mountPortrait(
     if (!visible || options.paused) return;
     const bounds = canvas.getBoundingClientRect();
     const progress = Math.max(0, Math.min(1, (-bounds.top / bounds.height - .14) / .74));
-    scrollSpread = progress * progress * .88;
+    const spread = progress * progress * .88;
+    if (scrollSpread !== spread) {
+      scrollSpread = spread;
+      requestDraw();
+    }
   }
-  const profileAngle = Math.PI / 2;
-  let phase = -.72;
-  let yaw = profileAngle * Math.sin(phase);
-  let followUntil = 0, holdUntil = 0;
+  const yaw = new HeadAxis(), pitch = new HeadAxis();
   let drag: { id: number; x: number; angle: number } | undefined;
 
-  function turn(angle: number) {
-    yaw = angle;
-    holdUntil = uniforms.time.value + 2.5;
-    followUntil = 0;
-    // Resume the idle sweep from the nearest profile, even after a full spin.
-    const wrapped = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-    phase = Math.asin(Math.max(-1, Math.min(1, wrapped / profileAngle)));
+  function turn(angle: number, tilt = pitch.angle) {
+    yaw.hold(angle);
+    pitch.hold(tilt);
     requestDraw();
   }
 
   function startDrag(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0 || drag) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, x: e.clientX, angle: yaw };
+    turn(yaw.angle);
+    drag = { id: e.pointerId, x: e.clientX, angle: yaw.angle };
   }
   function endDrag(e: PointerEvent) {
     if (drag?.id !== e.pointerId) return;
     drag = undefined;
-    turn(yaw);
   }
   function track(e: PointerEvent) {
     if (drag) {
@@ -237,15 +276,28 @@ export async function mountPortrait(
       }
       return;
     }
-    if (options.paused || e.pointerType === "touch") return;
+    if (!visible || options.paused || e.pointerType === "touch" || !e.isPrimary) return;
+    const box = canvas.getBoundingClientRect();
+    if (!box.height || box.bottom <= 0 || box.top >= innerHeight) return;
+    // Project from the scan's eye line, not the center of the browser window.
+    const unit = box.height / (2 * camera.top);
+    const dx = e.clientX - (box.left + box.width / 2);
+    const dy = e.clientY - (box.top + box.height / 2 - unit);
+    const portrait = uniforms.kind.value === 0;
+    const distance = 3.6 * unit;
+    const look = Math.atan2(dx, distance) * (portrait ? .84 : .4);
+    // Follow the shortest arc even after a manual turn through several revolutions.
+    const delta = look - yaw.angle;
+    yaw.target = yaw.angle + Math.atan2(Math.sin(delta), Math.cos(delta));
+    pitch.target = Math.atan2(dy, Math.hypot(dx, distance)) * (portrait ? .42 : .19);
     target.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
-    if (uniforms.time.value >= holdUntil) followUntil = uniforms.time.value + 1.25;
+    requestDraw();
   }
   function rotateWithKeys(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Home") turn(0);
-    else if (e.key === "ArrowLeft") turn(yaw - Math.PI / 12);
-    else if (e.key === "ArrowRight") turn(yaw + Math.PI / 12);
+    if (e.key === "Home") turn(0, 0);
+    else if (e.key === "ArrowLeft") turn(yaw.angle - Math.PI / 12);
+    else if (e.key === "ArrowRight") turn(yaw.angle + Math.PI / 12);
     else return;
     e.preventDefault();
   }
@@ -270,12 +322,9 @@ export async function mountPortrait(
   }
   function draw(now: number) {
     frame = 0;
-    const dt = Math.min(.06, (now - last) / 1000);
+    // A fresh input after an idle period should start with a small first step.
+    const dt = last ? Math.min(.06, (now - last) / 1000) : 1 / 60;
     last = now;
-    if (!options.paused) {
-      uniforms.time.value += dt;
-      pointer.lerp(target, 1 - Math.exp(-dt*4));
-    }
     const changing = uniforms.kind.value !== options.index;
     transition = options.paused ? 0 :
       Math.max(0, Math.min(1, transition + (changing ? 3.4 : -2.15)*dt));
@@ -283,42 +332,48 @@ export async function mountPortrait(
     if (changing && (options.paused || transition >= 1)) {
       const next = surface(options.index);
       uniforms.kind.value = options.index;
-      holdUntil = followUntil = 0;
+      yaw.hold(0);
+      pitch.hold(0);
       cloud.geometry = next.cloud;
       web.geometry = next.web;
       nodes.geometry = next.nodes;
     }
-    const t = uniforms.time.value;
     const portrait = uniforms.kind.value === 0;
     const waves = uniforms.kind.value === 3;
-    if (!drag && t >= holdUntil && (!options.paused || changing)) {
-      // A 180° profile-to-profile sweep. Moving the mouse takes over the sweep.
-      if (portrait && t < followUntil) {
-        phase = Math.asin(Math.max(-1, Math.min(1, target.x * 2)));
-      } else if (portrait && !options.paused) {
-        phase += dt * .42;
-      }
-      const desired = portrait ? profileAngle * Math.sin(phase)
-        : (waves ? .21*Math.sin(t*.25) : .25*t) + pointer.x*.44;
-      // Take the shortest way back to automatic motion after a drag.
-      const delta = Math.atan2(Math.sin(desired - yaw), Math.cos(desired - yaw));
-      const speed = t < followUntil ? 6 : 3;
-      yaw += options.paused ? delta : delta * (1 - Math.exp(-speed * dt));
+    if (options.paused) {
+      yaw.hold();
+      pitch.hold();
+    } else {
+      yaw.step(dt, 15);
+      pitch.step(dt, 17);
+      pointer.lerp(target, 1 - Math.exp(-dt*4));
     }
+    const moving = !portrait || transition > 0 || changing ||
+      yaw.angle !== yaw.target || pitch.angle !== pitch.target;
+    if (!options.paused && (moving || drag)) uniforms.time.value += dt;
     core.visible = portrait;
     group.scale.setScalar(waves || uniforms.kind.value === 1 ? .87 : 1);
     group.rotation.set(
-      (portrait ? -.09 : waves ? .59 : .3) + pointer.y*.25 + .038*Math.sin(t*.53),
-      yaw,
-      waves ? .16 : 0, "YXZ",
+      (portrait ? -.09 : waves ? .59 : .3) + pitch.angle,
+      yaw.angle,
+      portrait ? -.045 * Math.sin(yaw.angle) : waves ? .16 : 0, "YXZ",
     );
-    group.position.y = .055*Math.sin(t*.87);
+    if (portrait) {
+      // Let the whole bust turn together for extreme manual spins.
+      const q = group.quaternion;
+      const anchor = Math.min(1, Math.max(0, (Math.abs(q.w) - .25) * 2));
+      const inverse = uniforms.inverseTurn.value;
+      if (q.w < 0) inverse.set(q.x, q.y, q.z, -q.w);
+      else inverse.copy(q).invert();
+      inverse.slerp(identity, 1 - anchor);
+    }
     uniforms.light.value = options.light;
     for (const layer of [cloud, nodes, web]) {
       layer.material.blending = options.light ? NormalBlending : AdditiveBlending;
     }
     renderer.render(scene, camera);
-    if (!options.paused) requestDraw();
+    if (!options.paused && moving) requestDraw();
+    else last = 0;
   }
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;

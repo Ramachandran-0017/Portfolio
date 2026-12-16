@@ -100,7 +100,8 @@ function Portrait({ index, light, paused, onError }: PortraitOptions & { onError
   }, [onError]);
   return (
     <canvas ref={canvas} tabIndex={0} role="img"
-      aria-label={scenes[index] + ". Drag horizontally or use the left and right arrow keys to rotate. Press Home to face forward."} />
+      aria-label={scenes[index] + (index === 0 && !paused ? ". Follows your pointer" : "") +
+        ". Drag horizontally or use the left and right arrow keys to rotate. Press Home to face forward."} />
   );
 }
 
