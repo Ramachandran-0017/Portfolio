@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 import { useInView } from "motion/react";
 import coastlines from "./data/coastlines.json";
+import { sculpture } from "./sculpture";
+import { projectScenes } from "./projectArt";
 
 export const MotionSettings = createContext({ paused: false, light: false });
 
@@ -114,59 +116,27 @@ const wave: Paint = (ctx, time, light, pointer) => {
   }
 };
 
-// Project the rings of a hyperboloid and join them with twisting meridians.
-const hourglass: Paint = (ctx, time, light, pointer) => {
-  ctx.translate(180, 169);
-  ctx.rotate(pointer * .13 + .045 * Math.sin(time * .55));
-  const ink = gradient(ctx, light, 230, -115);
-  ctx.strokeStyle = ctx.fillStyle = ink;
-  const waist = 9 + 3 * Math.sin(time);
-  const radius = (t: number) => Math.hypot(waist, t * 98);
-  ctx.lineWidth = .9;
-  for (let i = -15; i <= 15; i++) {
-    const t = i / 15;
-    ctx.globalAlpha = Math.abs(i) === 15 ? 1 : .34;
-    ctx.beginPath();
-    ctx.ellipse(0, t * 114, radius(t), radius(t) * .26, 0, 0, tau);
-    ctx.stroke();
-  }
-  for (let i = 0; i < 42; i++) {
-    const phase = time * .22 + tau * i / 42 + pointer * .6;
-    ctx.globalAlpha = .32 + .18 * Math.sin(phase);
-    ctx.beginPath();
-    for (let j = -25; j <= 25; j++) {
-      const t = j / 25;
-      const angle = phase + Math.atan(t * 4) + .28 * t * Math.cos(time * .55);
-      ctx.lineTo(radius(t)*Math.cos(angle), t*114 + .26*radius(t)*Math.sin(angle));
-    }
-    ctx.stroke();
-  }
-  for (let i = 0; i < 120; i++) {
-    const t = 2 * ((i * .618 + time * .23) % 1) - 1;
-    const x = Math.sin(i * 82.7 + time) * radius(t) * .85;
-    ctx.globalAlpha = 1 - Math.abs(t)*.7;
-    ctx.fillRect(x, t*114, 1.7, 1.7);
-  }
-};
-
 const artwork = {
+  ...projectScenes,
   globe: { width: 360, height: 338, paint: globe },
-  hourglass: { width: 360, height: 338, paint: hourglass },
+  sculpture: { width: 360, height: 338, paint: sculpture },
   wave: { width: 440, height: 144, paint: wave },
 };
 
 // Use one clock per visible illustration. Pausing preserves the current pose.
-export function MotionArt({ kind }: { kind: keyof typeof artwork }) {
+export function MotionArt({ kind, shape = 0 }: { kind: keyof typeof artwork; shape?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const visible = useInView(ref);
   const { paused, light } = useContext(MotionSettings);
-  const state = useRef({ time: 0, pointer: 0 });
+  const state = useRef({ time: 0, pointer: 0, weights: [0,1,2].map(i => Number(i === shape)) });
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx || !visible) return;
     const { width, height, paint } = artwork[kind];
     const clock = state.current;
+    const from = clock.weights.slice();
+    const start = clock.time;
     let target = 0, frame = 0, last = 0;
     const move = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -182,7 +152,12 @@ export function MotionArt({ kind }: { kind: keyof typeof artwork }) {
       clock.pointer += (target - clock.pointer) * (1-Math.exp(-5*dt));
       ctx.clearRect(0, 0, width, height);
       ctx.save();
-      paint(ctx, clock.time, light, clock.pointer);
+      const t = paused ? 1 : Math.min(1, (clock.time - start) / .72);
+      const mix = t * t * (3 - 2 * t);
+      for (let i = 0; i < from.length; i++) {
+        clock.weights[i] = from[i] * (1 - mix) + Number(i === shape) * mix;
+      }
+      paint(ctx, clock.time, light, clock.pointer, clock.weights);
       ctx.restore();
     }
     const resize = () => {
@@ -204,6 +179,6 @@ export function MotionArt({ kind }: { kind: keyof typeof artwork }) {
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerleave", leave);
     };
-  }, [visible, paused, light, kind]);
+  }, [visible, paused, light, kind, shape]);
   return <canvas ref={ref} className={kind} aria-hidden="true" />;
 }

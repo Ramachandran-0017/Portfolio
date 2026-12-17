@@ -101,17 +101,25 @@ export const projects: Project[] = [
   },
 ];
 
-export const timeline: TimelineItem[] = [
+export const work: TimelineItem[] = [
   {
-    date: "JAN 2023 — FEB 2024",
+    date: "Aug 2026 – Oct 2026",
+    title: "Java Full Stack Developer Intern",
+    organization: "Zidio Development (Remote)",
+  },
+  {
+    date: "Jan 2023 – Feb 2024",
     title: "Flutter Developer Intern",
     organization: "Hackwit Technologies Pvt Ltd — Chennai",
     description:
-      "Built a full-featured sports e-commerce mobile application, integrated REST APIs for real-time data and authentication, created reusable UI components, collaborated on API contracts, and tested the application across Android devices.",
+      "Built a Flutter sports store, integrated REST APIs for authentication and live data, and tested the app on Android devices.",
     tags: ["Flutter", "REST APIs", "UI/UX", "Android", "Integration"],
   },
+];
+
+export const education: TimelineItem[] = [
   {
-    date: "2021 — 2025",
+    date: "2021 – 2025",
     title: "Bachelor of Technology — Information Technology",
     organization: "Sathyabama Institute of Science and Technology — Chennai",
     description:

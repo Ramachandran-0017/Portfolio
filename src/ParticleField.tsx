@@ -1,12 +1,67 @@
 import { useContext, useEffect, useRef } from "react";
 import { MotionSettings } from "./MotionArt";
 
-// A single layer behind the page. The links near the pointer reach farther
-// than the quiet background mesh, so moving over empty space connects it.
-export function ParticleField() {
+// One continuous field behind every view. Each view has a different resting
+// wave, with a crest that travels in the direction of navigation.
+function ribbon(ctx: CanvasRenderingContext2D, width: number, height: number,
+  time: number, scene: number, progress: number, direction: number, light: boolean) {
+  const { sin, cos, min, max, exp, PI } = Math;
+  const mobile = width < 750 || height < 500;
+  const rows = mobile ? 22 : 42;
+  const cols = min(210, Math.ceil(width / 7));
+  const phase = time * .35 + scene * 1.4;
+  const burst = sin(progress * PI) ** 2;
+  const sweep = direction > 0 ? progress : 1 - progress;
+  const home = max(0, 1 - scene);
+  const center = .92 - home * (mobile ? .22 : .17);
+  const amplitude = min(height, width * .98);
+  const ink = ctx.createLinearGradient(0,0,width,0);
+  ink.addColorStop(0, light ? "#0283af" : "#4ee1ff");
+  ink.addColorStop(.42, light ? "#264cde" : "#457fff");
+  ink.addColorStop(.76, light ? "#6f33d6" : "#905aff");
+  ink.addColorStop(1, light ? "#8033bb" : "#cb91ff");
+  ctx.save();
+  ctx.fillStyle = ctx.strokeStyle = ink;
+  ctx.globalCompositeOperation = light ? "source-over" : "lighter";
+  for (let i = 0; i <= cols; i++) {
+    const u = i / cols;
+    const x = u * width;
+    const wave = exp(-((u - sweep) ** 2) * 7);
+    const lift = burst * (.29 + .71 * wave);
+    const edge = (2*u - 1) ** 2;
+    const y = height * (center - .46 * lift) + amplitude * (
+      .056 * sin(u * 7.3 + phase) + .04 * cos(u * 4.2 - phase * .6)
+      - edge * .09 - home * .22 * u ** 4);
+    const spread = amplitude * (.09 + .09 * edge + .32 * lift);
+    // Keep the resting wave dim over the intro copy and the footer links.
+    const shade = mobile ? .68 : 1 - home * .78 * exp(-((u - .21) ** 2) * 19);
+    const glow = ((.18 + .32 * edge + home * .19) * shade + .46 * lift)
+      * (1 - .52 * burst * (1 - edge)) * (light ? .6 : 1);
+    const twist = u * 6.8 - time * .26 + scene;
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows - .5;
+      const offset = spread * (v * cos(twist) + .33 * sin(twist + v * 4.6));
+      const size = .85 + (v + .5) * 1.18 + lift * .72;
+      const fade = min(1, max(.15, (height - y - offset) / 120));
+      ctx.globalAlpha = min(.9,glow * fade * (.55 + .4 * cos(v * 5)) * (.8 + .2*sin(i*.11 + j*.4 - time)));
+      ctx.fillRect(x + v * 12, y + offset, size, size);
+    }
+  }
+  ctx.restore();
+}
+
+export function ParticleField({ index }: { index: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { paused, light } = useContext(MotionSettings);
   const time = useRef(0);
+  const travel = useRef({ from: index, to: index, scene: index, start: -1000 });
+  useEffect(() => {
+    const motion = travel.current;
+    if (motion.to === index) return;
+    motion.from = motion.scene;
+    motion.to = index;
+    motion.start = paused ? -1000 : performance.now();
+  }, [index, paused]);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
@@ -25,7 +80,10 @@ export function ParticleField() {
     }));
     const draw = (now: number) => {
       if (!paused) frame = requestAnimationFrame(draw);
-      if (last && now - last < 40) return;
+      const motion = travel.current;
+      const progress = paused ? 1 : Math.max(0, Math.min(1, (now - motion.start) / 900));
+      const compact = width < 750 || height < 500;
+      if (last && now - last < (progress === 1 ? (compact ? 49 : 40) : (compact ? 30 : 0))) return;
       const dt = last ? Math.min(.08, (now - last) / 1000) : 0;
       last = now;
       const t = time.current += dt;
@@ -33,6 +91,8 @@ export function ParticleField() {
       const count = Math.min(particles.length, Math.ceil(width * height / 8700));
       const radius = width < 600 ? 100 : 146;
       ctx.clearRect(0, 0, width, height);
+      motion.scene = motion.from + (motion.to - motion.from) * progress**2 * (3 - 2 * progress);
+      ribbon(ctx,width,height,t,motion.scene,progress,Math.sign(motion.to - motion.from),light);
       const colors = ctx.createLinearGradient(0, height * .65, width, 0);
       colors.addColorStop(0, light ? "#005eac" : "#54defd");
       colors.addColorStop(.55, light ? "#1646b7" : "#709eff");
@@ -47,7 +107,7 @@ export function ParticleField() {
         a.energy = focus * Math.max(0, 1 - (dx*dx + dy*dy) / 52000);
         a.x += dx * a.energy * .17;
         a.y += dy * a.energy * .17;
-        ctx.globalAlpha = .28 + .11 * Math.sin(t + i) + a.energy * .54;
+        ctx.globalAlpha = .22 + .11 * Math.sin(t + i) + a.energy * .54;
         ctx.beginPath();
         ctx.arc(a.x, a.y, .8 + (i % 4) * .24 + a.energy, 0, Math.PI*2);
         ctx.fill();
@@ -57,7 +117,7 @@ export function ParticleField() {
           const range = radius * (1 + .6 * strength);
           const d2 = (a.x-b.x)**2 + (a.y-b.y)**2;
           if (d2 >= range * range) continue;
-          ctx.globalAlpha = (.17 + .35 * strength) * (1 - d2/(range*range));
+          ctx.globalAlpha = (.055 + .29 * strength) * (1 - d2/(range*range));
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
@@ -66,9 +126,9 @@ export function ParticleField() {
       }
     };
     const resize = () => {
-      const dpr = Math.min(1.5, devicePixelRatio);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
+      const dpr = Math.min(width < 750 || height < 500 ? 1.25 : 1.5, devicePixelRatio);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -92,6 +152,6 @@ export function ParticleField() {
       cancelAnimationFrame(frame);
       controller.abort();
     };
-  }, [paused, light]);
+  }, [paused, light, paused ? index : null]);
   return <canvas ref={ref} className="particle-field" aria-hidden="true" />;
 }

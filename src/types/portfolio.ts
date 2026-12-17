@@ -8,13 +8,13 @@ export type Project = {
   category: "Full Stack" | "Frontend" | "Java" | "AI/ML";
   github?: string;
   demo?: string;
-  accent: string;
+  accent: "blue" | "cyan" | "violet" | "emerald" | "amber";
 };
 
 export type TimelineItem = {
   date: string;
   title: string;
   organization: string;
-  description: string;
-  tags: string[];
+  description?: string;
+  tags?: string[];
 };

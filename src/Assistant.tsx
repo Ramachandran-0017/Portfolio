@@ -1,6 +1,6 @@
-import { useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowUp, ArrowUpRight, Sparkles, X } from "lucide-react";
-import { aiSkills, certifications, learningGoals, profile, projects, timeline } from "./data/portfolio";
+import { aiSkills, certifications, education, learningGoals, profile, projects, work } from "./data/portfolio";
 
 type Answer = { text: string; label: string; href: string };
 type Topic = Answer & { examples: string[] };
@@ -32,13 +32,15 @@ const topics: Topic[] = [
     label: "Explore skills", href: "#skills",
   },
   {
-    examples: ["work experience", "internship intern", "where worked companies", "mobile development flutter android", "Hackwit"],
-    text: "As a Flutter developer intern at Hackwit Technologies in Chennai, he built a sports e-commerce app, integrated authentication and real-time data, and tested it on Android devices.",
+    examples: ["work experience", "internship intern", "where worked companies", "mobile development flutter android",
+      "Hackwit", "Zidio", "Zidio Development", "Java full stack developer intern", "remote internship"],
+    text: work.map(item => item.date + " — " + item.title + " at " + item.organization + "." +
+      (item.description ? " " + item.description : "")).join(" "),
     label: "View experience", href: "#experience",
   },
   {
     examples: ["education study studied degree university college school graduation", "qualifications"],
-    text: timeline[1].title + ", " + timeline[1].organization + " (" + timeline[1].date + ").",
+    text: education.map(item => item.title + ", " + item.organization + " (" + item.date + ").").join(" "),
     label: "Education", href: "#experience",
   },
   {
@@ -125,6 +127,10 @@ export function Assistant({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
   const [question, setQuestion] = useState("");
   const [value, setValue] = useState("");
   const response = question ? answer(question) : null;
+  const reply = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (question) reply.current?.scrollIntoView({ block: "nearest" });
+  }, [question]);
   function ask(input: string) {
     setQuestion(input.trim());
     setValue("");
@@ -144,15 +150,19 @@ export function Assistant({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
             <button key={q} onClick={() => ask(q)}>{q}</button>)}
         </div>
         <div aria-live="polite">
-          {response && <div className="response" key={question}>
+          {response && <div className="response" ref={reply} key={question}>
             <strong>{question}</strong>
             <p>{response.text}</p>
             <a href={response.href} target={response.href.startsWith("#") ? undefined : "_blank"} rel="noreferrer"
               onClick={() => dialog.current?.close()}>{response.label} <ArrowUpRight /></a>
           </div>}
         </div>
-        <form onSubmit={e => { e.preventDefault(); ask(value); }}>
-          <input autoFocus value={value} maxLength={200} placeholder="Ask a question…" aria-label="Ask a question"
+        <form onSubmit={e => {
+          e.preventDefault();
+          if (matchMedia("(pointer: coarse)").matches) e.currentTarget.querySelector("input")?.blur();
+          ask(value);
+        }}>
+          <input autoFocus={matchMedia("(pointer: fine)").matches} value={value} maxLength={200} placeholder="Ask a question…" aria-label="Ask a question"
             onChange={e => setValue(e.target.value)} />
           <button disabled={!value.trim()} className="icon" aria-label="Submit question"><ArrowUp /></button>
         </form>

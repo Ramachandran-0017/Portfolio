@@ -243,7 +243,8 @@ export async function mountPortrait(
     new Mesh(new SphereGeometry(2.63, 120, 80)),
     new Mesh(new PlaneGeometry(6.35, 5.7).rotateX(-Math.PI/2)),
   ];
-  const count = canvas.clientWidth < 600 ? 75000 : 165000;
+  const compact = Math.min(innerWidth, innerHeight) < 600;
+  const count = compact ? 75000 : 165000;
   const surfaces = new Map<number, ReturnType<typeof sampleSurface>>();
   function surface(i: number) {
     if (!surfaces.has(i)) surfaces.set(i, sampleSurface(shapes[i], count));
@@ -296,17 +297,7 @@ export async function mountPortrait(
   group.add(core, cloud, web, nodes);
 
   let frame = 0, last = 0, visible = true;
-  let transition = 0, scrollSpread = 0;
-  function scatterOnScroll() {
-    if (!visible || options.paused) return;
-    const bounds = canvas.getBoundingClientRect();
-    const progress = Math.max(0, Math.min(1, (-bounds.top / bounds.height - .14) / .74));
-    const spread = progress * progress * .88;
-    if (scrollSpread !== spread) {
-      scrollSpread = spread;
-      requestDraw();
-    }
-  }
+  let transition = 0;
   const yaw = new HeadAxis(), pitch = new HeadAxis();
   let blinkTimer = 0, blinkStart = 0;
   function resetBlink() {
@@ -392,7 +383,7 @@ export async function mountPortrait(
   function resize() {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
-    const ratio = Math.min(devicePixelRatio, 2);
+    const ratio = Math.min(devicePixelRatio, compact ? 1.5 : 2);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     const halfHeight = Math.max(4.22, 3.55*height/width);
@@ -402,7 +393,6 @@ export async function mountPortrait(
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
     uniforms.scale.value = ratio * Math.max(.64, height/760);
-    scatterOnScroll();
     requestDraw();
   }
   function requestDraw() {
@@ -416,7 +406,7 @@ export async function mountPortrait(
     const changing = uniforms.kind.value !== options.index;
     transition = options.paused ? 0 :
       Math.max(0, Math.min(1, transition + (changing ? 3.4 : -2.15)*dt));
-    uniforms.spread.value = options.paused ? 0 : Math.max(transition, scrollSpread);
+    uniforms.spread.value = options.paused ? 0 : transition;
     if (changing && (options.paused || transition >= 1)) {
       const next = surface(options.index);
       uniforms.kind.value = options.index;
@@ -471,7 +461,6 @@ export async function mountPortrait(
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (!visible) resetBlink();
-    scatterOnScroll();
     if (visible) requestDraw();
   });
   const size = new ResizeObserver(resize);
@@ -481,7 +470,6 @@ export async function mountPortrait(
   canvas.addEventListener("lostpointercapture", endDrag, { signal });
   canvas.addEventListener("keydown", rotateWithKeys, { signal });
   window.addEventListener("pointermove", track, { signal });
-  window.addEventListener("scroll", scatterOnScroll, { passive: true, signal });
   resize();
   signal.addEventListener("abort", () => {
     resetBlink();
@@ -496,5 +484,5 @@ export async function mountPortrait(
     group.children.forEach(layer => (layer as Points<BufferGeometry, ShaderMaterial>).material.dispose());
     renderer.dispose();
   }, { once: true });
-  return () => { scatterOnScroll(); requestDraw(); };
+  return requestDraw;
 }

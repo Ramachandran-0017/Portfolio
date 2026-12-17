@@ -180,6 +180,7 @@ export default function SkillBrain({ names, active, select }: Props) {
     };
     refresh.current = repaint;
     const resize = new ResizeObserver(() => {
+      if (!box.clientWidth || !box.clientHeight) return;
       const ratio = min(2,devicePixelRatio);
       surface.width = canvas.width = Math.round(box.clientWidth * ratio);
       surface.height = canvas.height = Math.round(box.clientHeight * ratio);

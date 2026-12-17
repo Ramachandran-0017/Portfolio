@@ -1,14 +1,37 @@
-import { lazy, Suspense, useContext, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion, useInView, useScroll } from "motion/react";
+import { lazy, Suspense, useRef, useState, useSyncExternalStore, type ReactNode, type TouchEvent } from "react";
+import { motion, useInView } from "motion/react";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Braces, Check, ChevronDown, Cpu, Database,
   Download, Github, Layers, Mail, Server, Smartphone, Sparkles, Terminal,
 } from "lucide-react";
-import { aiSkills, certifications, learningGoals, profile, projects, skills, timeline } from "./data/portfolio";
+import { aiSkills, certifications, education, learningGoals, profile, projects, skills, work } from "./data/portfolio";
+import { MotionArt } from "./MotionArt";
+import { TitleLine } from "./TitleLine";
 import type { Project } from "./types/portfolio";
-import { MotionArt, MotionSettings } from "./MotionArt";
 
 const SkillBrain = lazy(() => import("./SkillBrain"));
+
+// Leave vertical swipes to the section navigator and edge swipes to the browser.
+function useCarouselSwipe(move: (direction: number) => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return {
+    onTouchStart(e: TouchEvent) {
+      start.current = null;
+      if (e.touches.length !== 1 || (e.target as Element).closest("canvas,button,a")) return;
+      const { clientX: x, clientY: y } = e.touches[0];
+      if (x > 24 && x < innerWidth - 24) start.current = { x, y };
+    },
+    onTouchCancel() { start.current = null; },
+    onTouchEnd(e: TouchEvent) {
+      const origin = start.current;
+      start.current = null;
+      if (!origin || e.touches.length || (visualViewport?.scale ?? 1) > 1) return;
+      const { clientX, clientY } = e.changedTouches[0];
+      const delta = origin.x - clientX;
+      if (Math.abs(delta) > Math.max(46, Math.abs(origin.y - clientY) * 1.5)) move(Math.sign(delta));
+    },
+  };
+}
 
 function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -20,8 +43,8 @@ function Reveal({ children, className }: { children: ReactNode; className?: stri
   );
 }
 
-function Heading({ number, children }: { number: string; children: ReactNode }) {
-  return <h2><span className="mono">{number} /</span><span className="title-line"><span>{children}</span></span></h2>;
+function Heading({ number, children }: { number: string; children: string }) {
+  return <h2><span className="mono">{number} /</span><TitleLine>{children}</TitleLine></h2>;
 }
 
 function Tags({ items }: { items: string[] }) {
@@ -46,66 +69,82 @@ function ProjectArt({ accent }: { accent: string }) {
   );
 }
 
-function ProjectItem({ project, ask }: { project: Project; ask: () => void }) {
-  const [open, setOpen] = useState(project.category === "AI/ML");
-  const { paused } = useContext(MotionSettings);
+const filters = ["All", ...new Set(projects.map(project => project.category))];
+const galleryQuery = matchMedia("(max-width: 57em), (max-width: 65em) and (max-height: 31em)");
+function subscribeToGallery(update: () => void) {
+  galleryQuery.addEventListener("change", update);
+  return () => galleryQuery.removeEventListener("change", update);
+}
+
+function ProjectDetails({ project, ask, position }: {
+  project: Project; ask: () => void; position?: number;
+}) {
   const ref = useRef<HTMLElement>(null);
-  const entered = useInView(ref, { once: true });
-  const id = "details-" + project.accent;
+  const entered = useInView(ref, { once: true, margin: "80px 0px" });
+  const mobile = position !== undefined;
+  const features = <ul>{project.features.map(feature => <li key={feature}><Check />{feature}</li>)}</ul>;
   return (
-    <motion.article ref={ref} className={entered ? "arrived" : ""} layout={paused ? false : "position"}>
-      <h3><button className="project" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
-        onPointerMove={e => {
-          if (paused || e.pointerType === "touch") return;
-          const box = e.currentTarget.getBoundingClientRect();
-          e.currentTarget.style.setProperty("--cursor", (e.clientX - box.left) + "px");
-        }}>
-        <ProjectArt accent={project.accent} />
-        <span className="name">{project.title}</span>
-        <span className="mono">{project.category}</span>
-        <span className="icon"><ChevronDown /></span>
-      </button></h3>
-      <div id={id}>
-        <AnimatePresence initial={false}>
-          {open && <motion.div className="expander" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }} transition={{ duration: paused ? 0 : .36, ease: [.22, .78, .2, 1] }}>
-            <div className="details">
-              <div>
-                <p>{project.description}</p>
-                <Tags items={project.technologies} />
-                <div className="project-links">
-                  {project.category === "AI/ML" && <button onClick={ask}><Sparkles /> Ask my AI</button>}
-                  {project.demo && <a href={project.demo} target="_blank" rel="noreferrer">Live demo <ArrowUpRight /></a>}
-                  {project.github && <a href={project.github} target="_blank" rel="noreferrer"><Github /> GitHub</a>}
-                </div>
-              </div>
-              <div>
-                <p>{project.problem}</p>
-                <ul>{project.features.map(feature => <li key={feature}><Check />{feature}</li>)}</ul>
-              </div>
-            </div>
-          </motion.div>}
-        </AnimatePresence>
+    <article ref={ref} className={entered || !mobile ? "details arrived" : "details"} aria-label={project.title}>
+      {mobile ? <div className="project-art">
+        <MotionArt kind={project.accent} />
+        <span className="mono">{String(position).padStart(2, "0")} / {project.category}</span>
+      </div> : <span className="mono">{project.category}</span>}
+      <h3>{project.title}</h3>
+      <p>{project.description}{!mobile && " " + project.problem}</p>
+      {!mobile && features}
+      <Tags items={project.technologies} />
+      <div className="project-actions">
+        <div className="project-links">
+          {project.category === "AI/ML" && <button onClick={ask}><Sparkles /> Ask my AI</button>}
+          {project.demo && <a href={project.demo} target="_blank" rel="noreferrer">Live demo <ArrowUpRight /></a>}
+          {project.github && <a href={project.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight /></a>}
+        </div>
+        {mobile && <details>
+          <summary>Details <ChevronDown /></summary>
+          <p>{project.problem}</p>
+          {features}
+        </details>}
       </div>
-    </motion.article>
+    </article>
   );
 }
 
-const filters = ["All", ...new Set(projects.map(project => project.category))];
 export function Work({ ask }: { ask: () => void }) {
+  const gallery = useSyncExternalStore(subscribeToGallery, () => galleryQuery.matches);
   const [filter, setFilter] = useState("All");
+  const [index, setIndex] = useState(0);
+  const matches = projects.filter(project => filter === "All" || filter === project.category);
+  const project = matches[index];
   return (
-    <section className="wrap section" id="projects">
-      <Reveal className="project-head">
-        <Heading number="01">Selected projects</Heading>
-        <div className="filters">{filters.map(option => (
-          <button key={option} onClick={() => setFilter(option)} aria-pressed={option === filter}>
+    <section className={gallery ? "wrap section gallery" : "wrap section"} id="projects">
+      <div className="project-head">
+        <Reveal><Heading number="01">Selected projects</Heading></Reveal>
+        <div className="filters" role="group" aria-label="Filter projects">{filters.map(option => (
+          <button key={option} onClick={event => {
+            if (gallery) event.currentTarget.closest(".panel")?.scrollTo(0, 0);
+            setFilter(option);
+            setIndex(0);
+          }} aria-pressed={option === filter}>
             {option === filter && <motion.span className="filter-mark" layoutId="project-selection" />}{option}
           </button>
         ))}</div>
-      </Reveal>
-      {projects.filter(project => filter === "All" || filter === project.category).map(project =>
-        <ProjectItem key={project.title} project={project} ask={ask} />)}
+      </div>
+      {gallery ? <div className="project-feed" key={filter}>
+        {matches.map((item, i) => <ProjectDetails key={item.title} project={item} ask={ask} position={i+1} />)}
+      </div> : <div className="project-grid">
+        <div className="project-list">
+          {matches.map((item, i) => (
+            <button key={item.title} className="project" aria-pressed={index === i} onClick={() => setIndex(i)}>
+              <ProjectArt accent={item.accent} />
+              <span className="name">{item.title}</span>
+              <ArrowRight />
+            </button>
+          ))}
+        </div>
+        <div aria-live="polite">
+          <ProjectDetails key={project.title} project={project} ask={ask} />
+        </div>
+      </div>}
     </section>
   );
 }
@@ -116,7 +155,7 @@ const skillGroups = [
   { title: "Learning goals", items: learningGoals, icons: [Check, Sparkles, Server] },
 ];
 
-function Skills() {
+export function Skills() {
   const section = useRef<HTMLElement>(null);
   const nearby = useInView(section, { once: true, margin: "320px 0px" });
   const [selected, setSelected] = useState(0);
@@ -125,12 +164,13 @@ function Skills() {
   const group = skillGroups[selected];
   const names = Object.keys(group.items);
   const current = preview ?? active;
+  const swipe = useCarouselSwipe(delta => select(active + delta));
   function select(index: number) {
     setPreview(null);
     setActive((index + names.length) % names.length);
   }
   return (
-    <section ref={section} id="skills" className="wrap section split">
+    <section ref={section} id="skills" className="wrap section split" {...swipe}>
       <Reveal className="skill-visual">
         <Heading number="03">Skills</Heading>
         <Suspense fallback={<div className="brain" />}>
@@ -153,7 +193,7 @@ function Skills() {
           </button>)}
         </div>
         <div key={group.title} className="skill-list">
-          {Object.entries(group.items).map(([name, tools], i) => {
+          {names.map((name, i) => {
             const Icon = group.icons[i] ?? Braces;
             return <Reveal key={name} className={current === i ? "skill highlighted" : "skill"}>
               <div onPointerEnter={e => { if (e.pointerType === "mouse") setPreview(i); }}
@@ -161,65 +201,70 @@ function Skills() {
                 <h3><button aria-pressed={active === i} onClick={() => select(i)}>
                   <Icon />{name}<span className="mono">0{i+1}</span>
                 </button></h3>
-                <Tags items={tools} />
               </div>
             </Reveal>;
           })}
+        </div>
+        <div className="selected-tools arrived" key={names[current]}>
+          <Tags items={Object.values(group.items)[current]} />
         </div>
       </div>
     </section>
   );
 }
 
-export function Background() {
-  const history = useRef<HTMLDivElement>(null);
-  const { paused } = useContext(MotionSettings);
-  const { scrollYProgress } = useScroll({ target: history, offset: ["start 75%", "end 62%"] });
+export function About() {
   return (
-    <>
-      <section className="band" id="about">
-        <Reveal className="wrap section split">
-          <div className="location">
-            <Heading number="02">About me</Heading>
-            <MotionArt kind="globe" />
-          </div>
-          <div className="bio">
-            <h3>I’m Ramachandran, a full-stack developer in <span className="gradient">{profile.location}.</span></h3>
-            <p>I got my start building a Flutter shopping app for sports gear. Working on everything from login screens to API integration got me interested in how the whole application fits together.</p>
-            <p>I work with Python, PyTorch and scikit-learn alongside Java, Spring Boot and React. I’ve used LLM APIs, embeddings and retrieval-augmented generation. For this site, I built a small text classifier that runs entirely in your browser.</p>
-            <a className="text-link" target="_blank" rel="noreferrer" href={profile.resume}>View résumé <ArrowUpRight /></a>
-          </div>
-        </Reveal>
-      </section>
-      <Skills />
-      <section id="experience" className="wrap section split">
-        <Reveal className="history-title">
-          <Heading number="04">Experience</Heading>
-          <MotionArt kind="hourglass" />
-        </Reveal>
-        <div className="history" ref={history}>
-          <div className="track" aria-hidden="true">
-            <motion.div style={{ scaleY: paused ? 1 : scrollYProgress }} />
-          </div>
-          {timeline.map(item => (
-            <Reveal key={item.title} className="entry">
+    <section className="band" id="about">
+      <Reveal className="wrap section split">
+        <div className="location">
+          <Heading number="02">About me</Heading>
+          <MotionArt kind="globe" />
+        </div>
+        <div className="bio">
+          <h3>I’m Ramachandran, an AI Engineer and Python Backend Developer based in <span className="gradient">{profile.location}.</span></h3>
+          <p>I work with Python, PyTorch and scikit-learn to build machine learning applications. On the backend, I focus on how APIs and databases bring models and data together.</p>
+          <p>I’m especially interested in search. I’ve used embeddings to find relevant text for language models. For this portfolio, I built a lightweight assistant that matches your questions to projects and skills directly in your browser.</p>
+          <a className="text-link" target="_blank" rel="noreferrer" href={profile.resume}>View résumé <ArrowUpRight /></a>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+export function Experience({ resume }: { resume: boolean }) {
+  const [index, setIndex] = useState(resume ? 2 : 0);
+  const items = [work, education][index];
+  return (
+    <section id="experience" className="wrap section split">
+      <Reveal className="history-title">
+        <Heading number="04">Experience</Heading>
+        <MotionArt kind="sculpture" shape={index} />
+      </Reveal>
+      <div className="history">
+        <div className="filters" role="group" aria-label="Experience categories">
+          {["Work", "Education", "Certifications"].map((label, i) =>
+            <button key={label} aria-pressed={index === i} onClick={() => setIndex(i)}>
+              {index === i && <motion.span className="filter-mark" layoutId="history-selection" />}{label}
+            </button>)}
+        </div>
+        <div aria-live="polite">
+          {items ? <div key={index} className="timeline">
+            {items.map(item => <div key={item.title} className="entry arrived">
               <span className="mono">{item.date}</span>
               <h3>{item.title}</h3>
               <strong>{item.organization}</strong>
-              <p>{item.description}</p>
-              <Tags items={item.tags} />
-            </Reveal>
-          ))}
-          <Reveal>
-            <div id="resume">
-              <h3>Certifications</h3>
-              <ul>{certifications.map(c => <li key={c}><Check />{c}</li>)}</ul>
-              <a href={profile.resume} download className="button">Download résumé <Download /></a>
-            </div>
-          </Reveal>
+              {item.description && <p>{item.description}</p>}
+              {item.tags && <Tags items={item.tags} />}
+            </div>)}
+          </div> : <div id="resume" className="arrived">
+            <h3>Certifications</h3>
+            <ul>{certifications.map(c => <li key={c}><Check />{c}</li>)}</ul>
+          </div>}
         </div>
-      </section>
-    </>
+        <a href={profile.resume} download className="button">Download résumé <Download /></a>
+      </div>
+    </section>
   );
 }
 
