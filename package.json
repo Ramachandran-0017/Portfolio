@@ -9,9 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^5.3.2",
-    "@fontsource-variable/space-grotesk": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/bree-serif": "^5.3.1",
     "lucide-react": "^0.468.0",
     "motion": "^12.23.12",
     "react": "^19.1.1",

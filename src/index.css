@@ -1,6 +1,4 @@
-@import "@fontsource-variable/manrope";
-@import "@fontsource-variable/space-grotesk";
-@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/bree-serif/400.css";
 
 :root {
   color-scheme: dark;
@@ -13,11 +11,11 @@
   --outline: #ffffff40;
   --accent: #83baff;
   --gradient: linear-gradient(103deg,#60dcff 2%,#6899ff 45%,#b38aff 95%);
-  --title: 'Space Grotesk Variable', sans-serif;
-  --mono: 'IBM Plex Mono', monospace;
+  --font: 'Bree Serif', Georgia, serif;
   background: var(--bg);
   color: var(--text);
-  font: 500 16px/1.6 'Manrope Variable', sans-serif;
+  font: 400 16px/1.6 var(--font);
+  font-synthesis: none;
   --head: 74px;
   --foot: clamp(54px,8dvh,78px);
 }
@@ -44,13 +42,13 @@ a:hover,button:hover { color: var(--accent) }
 svg { width: 20px; height: 20px; stroke-width: 1.75; flex: none }
 ::selection { color: white; background: #434fb6 }
 .wrap { width: min(86%, 1280px); margin-inline: auto }
-.mono { font: 400 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .14em }
+.mono { font: 400 12px/1.5 var(--font); text-transform: uppercase; letter-spacing: .12em }
 .gradient { background: var(--gradient); background-clip: text; color: transparent }
 .icon,.button { display: inline-flex; align-items: center; justify-content: center; flex: none }
 .icon { width: 44px; height: 44px; border-radius: 50% }
 .icon:hover { transform: translateY(-2px) }
 .button {
-  gap: 13px; padding: 0 26px; height: 54px; font-weight: 700; font-size: 15px;
+  gap: 13px; padding: 0 26px; height: 54px; font-size: 16px;
   border-radius: 12px; border: 1px solid var(--outline); background: color-mix(in srgb,var(--text) 3%,transparent);
 }
 .button:hover { color: var(--text); border-color: var(--accent); transform: translateY(-3px) }
@@ -67,10 +65,10 @@ header.solid {
 }
 .bar,.tools,nav,.actions,.socials,.controls,.hero-foot,.scroll,.status,footer,footer a { display: flex; align-items: center }
 .bar { height: var(--head); justify-content: space-between }
-.logo { font: 700 34px/1 var(--title); letter-spacing: -.078em }
+.logo { font: 400 34px/1 var(--font); letter-spacing: -.04em }
 .logo span { color: #75a7ff }
 nav { position: absolute; left: 50%; transform: translateX(-50%); gap: clamp(22px,3.1vw,54px) }
-nav a { position: relative; padding-block: 12px; font-size: 14px; font-weight: 600; color: var(--muted) }
+nav a { position: relative; padding-block: 12px; font-size: 16px; color: var(--muted) }
 nav a::after {
   content: ''; position: absolute; inset: auto 0 3px; height: 2px; border-radius: 4px;
   background: var(--gradient); transform: scaleX(0); transition: transform .3s;
@@ -99,14 +97,14 @@ nav a[aria-current]::after,nav a:hover::after { transform: scaleX(1) }
 .status { gap: 13px; color: var(--muted); letter-spacing: .16em; font-size: 12px }
 .status span { width: 8px; height: 8px; border-radius: 50%; background: #59ebb2; margin-left: 4px; animation: pulse 2.4s infinite }
 .light .status span { background: #05855f }
-h1 { font: 650 clamp(56px,7.15vw,108px)/1.02 var(--title); letter-spacing: -.065em; margin: 27px 0 24px -.05em; white-space: nowrap }
+h1 { font: 400 clamp(52px,6.9vw,105px)/1.05 var(--font); letter-spacing: -.035em; margin: 27px 0 24px -.03em; white-space: nowrap }
 h1 .gradient { padding-right: .06em }
 .intro h1 { animation-delay: .07s }
 .intro p {
   color: var(--muted); font-size: clamp(17px,1.36vw,20px); max-width: 27em;
-  line-height: 1.72; letter-spacing: -.012em; animation-delay: .14s;
+  line-height: 1.65; animation-delay: .14s;
 }
-.intro strong { font-weight: 700; color: var(--text) }
+.intro strong { color: var(--text) }
 .actions { gap: 14px; flex-wrap: wrap; margin-top: 35px }
 .intro .actions { animation-delay: .21s }
 .spark { color: var(--accent) }
@@ -115,7 +113,7 @@ h1 .gradient { padding-right: .06em }
 .intro .socials { animation-delay: .28s }
 .socials svg { width: 21px; height: 21px }
 .socials span { width: 1px; height: 20px; margin-inline: 12px 17px; background: var(--outline) }
-.socials a:last-child { height: 44px; display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 600 }
+.socials a:last-child { height: 44px; display: flex; gap: 10px; align-items: center; font-size: 15px }
 .socials a:last-child svg { width: 16px }
 .art {
   pointer-events: none; position: absolute; width: 79%; height: min(100%,94vw,1100px);
@@ -178,7 +176,7 @@ h1 .gradient { padding-right: .06em }
   .wrap { width: 88% }
   .hero { display: flex; flex-direction: column; padding: calc(var(--head) + 12px) 0 max(8px,env(safe-area-inset-bottom)) }
   .intro { width: 100% }
-  h1 { font-size: min(14.35vw,83px); margin-top: 18px; margin-bottom: 18px }
+  h1 { font-size: min(13.5vw,83px); margin-top: 18px; margin-bottom: 18px }
   .status { font-size: 10px }
   .status span { width: 6px; height: 6px }
   .intro p { font-size: 16px; line-height: 1.55; max-width: 29em }
@@ -232,7 +230,7 @@ main:is([data-view="home"],[data-view="projects"],[data-view="contact"])::before
 .section { padding-block: clamp(16px,3dvh,42px) }
 .section.split { align-items: center }
 .page-progress { transition: transform .45s var(--ease-out) }
-h2,h3 { font-family: var(--title); line-height: 1.13; font-weight: 600; letter-spacing: -.05em }
+h2,h3 { line-height: 1.15; font-weight: 400; letter-spacing: -.025em }
 h2 { font-size: clamp(38px,4.2vw,66px) }
 h2 .mono { display: block; color: var(--accent); margin-bottom: 17px; letter-spacing: .1em; font-size: 13px }
 h3 { font-size: clamp(24px,2.2vw,35px) }
@@ -242,7 +240,7 @@ h3 { font-size: clamp(24px,2.2vw,35px) }
 }
 .project-head { justify-content: space-between; gap: 25px; flex-wrap: wrap; align-items: end; margin-bottom: 50px }
 .filters { flex-wrap: wrap; gap: 4px }
-.filters button,.suggestions button { padding: 8px 16px; min-height: 44px; border-radius: 25px; color: var(--muted); font-size: 14px; font-weight: 600; border: 1px solid transparent }
+.filters button,.suggestions button { padding: 8px 16px; min-height: 44px; border-radius: 25px; color: var(--muted); font-size: 15px; border: 1px solid transparent }
 .filters button { position: relative; isolation: isolate }
 .filters button[aria-pressed=true],.filters button:hover,.suggestions button:hover { color: var(--text) }
 .suggestions button:hover { background: var(--surface); border-color: var(--outline) }
@@ -253,7 +251,7 @@ h3 { font-size: clamp(24px,2.2vw,35px) }
 .project {
   display: grid; width: 100%; align-items: center; grid-template-columns: clamp(50px,8dvh,86px) 1fr auto;
   gap: 16px; text-align: left; border-top: 1px solid var(--border); padding: clamp(8px,1.4dvh,18px) 6px;
-  font: 600 clamp(17px,1.5vw,24px)/1.15 var(--title); letter-spacing: -.035em; color: var(--muted);
+  font: 400 clamp(17px,1.5vw,24px)/1.2 var(--font); letter-spacing: -.015em; color: var(--muted);
 }
 .project[aria-pressed=true] {
   color: var(--accent); border-color: currentColor;
@@ -275,9 +273,9 @@ h3 { font-size: clamp(24px,2.2vw,35px) }
 .details h3 { font-size: clamp(26px,3vw,46px); margin: 9px 0 16px }
 .details ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px }
 .tags { flex-wrap: wrap; gap: 8px; margin-top: 20px }
-.tags span { font: 400 12px/1.6 var(--mono); border: 1px solid var(--border); border-radius: 7px; color: var(--muted); padding: 5px 10px }
+.tags span { font: 400 13px/1.5 var(--font); border: 1px solid var(--border); border-radius: 7px; color: var(--muted); padding: 5px 10px }
 .project-links { gap: 24px; margin-top: 20px; flex-wrap: wrap }
-.project-links a,.project-links button,.text-link,.response a { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; min-height: 44px }
+.project-links a,.project-links button,.text-link,.response a { display: inline-flex; align-items: center; gap: 9px; font-size: 16px; min-height: 44px }
 .project-links svg,.text-link svg,.response a svg { width: 17px }
 ul { list-style: none; margin: 18px 0; padding: 0 }
 li { gap: 12px; align-items: start; margin-top: 9px; color: var(--muted); font-size: 14px }
@@ -289,7 +287,7 @@ li svg { width: 16px; color: var(--accent); margin-top: 2px }
 #about h3 { font-size: clamp(30px,3.2vw,52px); line-height: 1.2 }
 #about p { font-size: clamp(16px,1.27vw,19px) }
 .skill { padding-block: clamp(1px,.65dvh,8px); border-top: 1px solid var(--border) }
-.skill h3 { font-size: 21px; gap: 14px; letter-spacing: -.03em }
+.skill h3 { font-size: 21px; gap: 14px; letter-spacing: -.01em }
 .skill svg { color: var(--accent) }
 .selected-tools { min-height: 90px; padding-top: 15px }
 .selected-tools .tags { margin: 0 }
@@ -314,7 +312,7 @@ li svg { width: 16px; color: var(--accent); margin-top: 2px }
 @keyframes beacon { 50% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px currentColor, 0 0 10px currentColor } }
 .entry h3 { margin-block: 6px }
 .entry p,.entry .tags { margin-top: 12px }
-.entry strong { font-weight: 600; color: var(--muted) }
+.entry strong { color: var(--muted) }
 #contact p { max-width: 35ch }
 #contact form { display: grid; grid-template-columns: repeat(2,1fr); gap: 20px }
 #contact form > :nth-child(n+3) { grid-column: 1 / -1 }
@@ -413,7 +411,7 @@ dialog::backdrop { background: #030612ac; backdrop-filter: blur(9px) }
 .brain-caption .icon { border: 1px solid var(--outline) }
 .brain-caption .icon:hover { border-color: var(--accent) }
 .brain-caption .mono { color: var(--accent) }
-.brain-caption strong { display: block; font: 600 17px/1.2 var(--title); letter-spacing: -.02em; animation: enter .3s var(--ease-out) }
+.brain-caption strong { display: block; font: 400 17px/1.2 var(--font); animation: enter .3s var(--ease-out) }
 .brain-caption { min-height: 68px }
 .skill h3 button { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; letter-spacing: inherit; padding: 10px 0 }
 .skill h3 .mono { margin-left: auto; color: var(--subtle) }
@@ -660,7 +658,7 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
 }
 @media (max-width: 47em) and (max-height: 760px) {
   .hero { padding-top: calc(var(--head) + 6px) }
-  .intro h1 { margin-block: 10px; font-size: min(14vw,8dvh) }
+  .intro h1 { margin-block: 10px; font-size: min(13.5vw,8dvh) }
   .intro p { font-size: 14px; line-height: 1.5 }
   .actions { margin-top: 14px }
   .socials { margin-top: 4px }
@@ -900,7 +898,7 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
 .project-feed .project-links > * { gap: 6px; font-size: 14px; color: var(--accent) }
 .project-feed summary {
   display: flex; width: fit-content; align-items: center; gap: 6px; margin-left: auto;
-  min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 600;
+  min-height: 44px; cursor: pointer; font-size: 14px;
 }
 .project-feed summary:is(:hover,:focus-visible) { color: var(--accent) }
 .project-feed summary::-webkit-details-marker { display: none }
