@@ -425,6 +425,23 @@ dialog::backdrop { background: #030612ac; backdrop-filter: blur(9px) }
 .skill h3 button { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; letter-spacing: inherit; padding: 10px 0 }
 .skill h3 .mono { margin-left: auto; color: var(--subtle) }
 .skill.highlighted h3 button,.skill.highlighted h3 .mono { color: var(--accent) }
+.skill h3 .skill-chevron { color: var(--subtle); width: 17px; height: 17px }
+.skill.highlighted .skill-chevron,.skill h3 button[aria-expanded=true] { color: var(--accent) }
+.skill-toggle { width: 100%; min-height: 44px }
+.skill-toggle svg { color: var(--accent); width: 16px; height: 16px; vertical-align: middle; margin-left: 4px }
+.skill h3 button[aria-expanded=true] .skill-chevron,.skill-toggle[aria-expanded=true] svg {
+  transform: rotate(180deg); color: var(--accent);
+}
+.skill-tools {
+  display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows .32s var(--ease-out), opacity .2s, visibility .32s;
+}
+.skill-tools[aria-hidden=false] { grid-template-rows: 1fr; opacity: 1; visibility: visible }
+.skill-tools > div { min-height: 0; overflow: hidden }
+.skill-tools .tags { margin: 0; padding: 5px 0 12px 34px }
+.skill-tools .tags span { background: color-mix(in srgb,var(--accent) 6%,transparent) }
+.skill-tools[aria-hidden=true] .tags span { animation: none }
+#current-tools .tags { justify-content: center; padding: 14px 0 0 }
 .skills .filters { margin-bottom: 24px }
 .skills .filters button[aria-pressed=true] { color: var(--accent) }
 .skills .filter-mark { border-color: var(--accent) }
@@ -621,9 +638,7 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
 }
 @media (max-width: 57em) {
   .split { gap: 20px }
-  .skill-list { display: none }
   #skills { touch-action: pan-y pinch-zoom }
-  .selected-tools { color: var(--accent) }
   .filters { gap: 2px }
   .filters button { padding-inline: 10px; font-size: 13px }
   .history .filters { width: 100%; justify-content: space-between }
@@ -632,7 +647,6 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
   .brain { width: min(100%,41dvh); margin-block: clamp(5px,2dvh,24px) }
   .brain-caption { min-height: 50px }
   .skills .filters { justify-content: space-evenly; margin-bottom: 0 }
-  .selected-tools .tags { justify-content: center }
   .section h2 .mono { margin-bottom: 8px }
   #contact .wave { position: absolute; top: 0; right: 0; width: 42%; height: 70px }
   #contact .split > div { position: relative }
@@ -779,7 +793,7 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
   .section p,#about p { font-size: 15px }
   .section .filters button { font-size: clamp(12px,3.4vw,14px) }
   .skill-visual .brain-caption { margin-bottom: 10px }
-  .selected-tools .tags span { font-size: 13px }
+  #current-tools .tags span { font-size: 13px }
 }
 /* Preserve the portrait next to the introduction on a sideways phone. */
 @media (min-width: 35em) and (max-width: 65em) and (max-height: 31em) and (orientation: landscape) {
@@ -801,7 +815,7 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
   .section.split { grid-template-columns: 32% 1fr; align-items: center; gap: 4% }
   .section { padding-block: 4px }
   .section h2 { font-size: clamp(21px,3.4vw,28px) }
-  .section h2 .mono,.skill-list { display: none }
+  .section h2 .mono { display: none }
   .section p,#about p,.section li { font-size: 13px; line-height: 1.4 }
   #about h3,.entry h3,.details h3 { font-size: clamp(17px,2.4vw,22px) }
   #about p,.entry p,.bio .text-link { margin-top: 6px }
@@ -840,7 +854,6 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
   .brain { width: min(100%,45dvh); margin-block: 0 }
   .brain-caption { min-height: 48px }
   .skills .filters { justify-content: space-between; margin: 0 }
-  .selected-tools .tags { justify-content: center }
   .skills { align-self: center }
   .brain-caption strong { font-size: 14px }
   .section .filters button { font-size: 12px; padding-inline: 5px }

@@ -72,10 +72,13 @@ function ProjectArt({ accent }: { accent: Project["accent"] }) {
 }
 
 const filters = ["All", ...new Set(projects.map(project => project.category))];
-const galleryQuery = matchMedia("(max-width: 57em), (max-width: 65em) and (max-height: 31em)");
-function subscribeToGallery(update: () => void) {
-  galleryQuery.addEventListener("change", update);
-  return () => galleryQuery.removeEventListener("change", update);
+const compactQuery = matchMedia("(max-width: 57em), (max-width: 65em) and (max-height: 31em)");
+function subscribeToLayout(update: () => void) {
+  compactQuery.addEventListener("change", update);
+  return () => compactQuery.removeEventListener("change", update);
+}
+function useCompactLayout() {
+  return useSyncExternalStore(subscribeToLayout, () => compactQuery.matches);
 }
 
 function ProjectDetails({ project, ask, position }: {
@@ -112,7 +115,7 @@ function ProjectDetails({ project, ask, position }: {
 }
 
 export function Work({ ask }: { ask: () => void }) {
-  const gallery = useSyncExternalStore(subscribeToGallery, () => galleryQuery.matches);
+  const gallery = useCompactLayout();
   const [filter, setFilter] = useState("All");
   const [index, setIndex] = useState(0);
   const matches = projects.filter(project => filter === "All" || filter === project.category);
@@ -157,22 +160,37 @@ const skillGroups = [
   { title: "Learning goals", items: learningGoals, icons: [Check, Sparkles, Server] },
 ];
 
+function SkillTools({ id, open, items }: { id: string; open: boolean; items: string[] }) {
+  return <div id={id} className="skill-tools" aria-hidden={!open}>
+    <div><Tags items={items} /></div>
+  </div>;
+}
+
 export function Skills() {
+  const compact = useCompactLayout();
   const section = useRef<HTMLElement>(null);
   const nearby = useInView(section, { once: true, margin: "320px 0px" });
   const [selected, setSelected] = useState(0);
   const [active, setActive] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const group = skillGroups[selected];
   const names = Object.keys(group.items);
-  const current = preview ?? active;
+  const tools = Object.values(group.items);
+  const current = compact ? active : preview ?? active;
+  const caption = <>
+    <span className="mono">0{current+1} / 0{names.length}</span>
+    <strong key={names[current]}>{names[current]}{compact && <ChevronDown />}</strong>
+  </>;
   const swipe = useCarouselSwipe(delta => select(active + delta));
-  function select(index: number) {
+  function select(index: number, open = compact || expanded) {
     setPreview(null);
     setActive((index + names.length) % names.length);
+    setExpanded(open);
   }
   return (
-    <section ref={section} id="skills" className="wrap section split" {...swipe}>
+    <section ref={section} id="skills" className="wrap section split" {...swipe}
+      onKeyDown={e => { if (e.key === "Escape") setExpanded(false); }}>
       <Reveal className="skill-visual">
         <Heading number="03">Skills</Heading>
         <Suspense fallback={<div className="brain" />}>
@@ -181,8 +199,8 @@ export function Skills() {
         <div className="brain-caption">
           <button className="icon" aria-label="Previous skill" onClick={() => select(active-1)}><ArrowLeft /></button>
           <div aria-live="polite" aria-atomic="true">
-            <span className="mono">0{current+1} / 0{names.length}</span>
-            <strong key={names[current]}>{names[current]}</strong>
+            {compact ? <button className="skill-toggle" aria-expanded={expanded} aria-controls="current-tools"
+              onClick={() => setExpanded(!expanded)}>{caption}</button> : caption}
           </div>
           <button className="icon" aria-label="Next skill" onClick={() => select(active+1)}><ArrowRight /></button>
         </div>
@@ -190,26 +208,28 @@ export function Skills() {
       <div className="skills">
         <div className="filters" role="group" aria-label="Skill groups">
           {skillGroups.map(({ title }, i) => <button key={title} aria-pressed={selected === i}
-            onClick={() => { setSelected(i); select(0); }}>
+            onClick={() => { setSelected(i); select(0, compact); }}>
             {selected === i && <motion.span className="filter-mark" layoutId="skill-selection" />}{title}
           </button>)}
         </div>
-        <div key={group.title} className="skill-list">
-          {names.map((name, i) => {
-            const Icon = group.icons[i] ?? Braces;
-            return <Reveal key={name} className={current === i ? "skill highlighted" : "skill"}>
-              <div onPointerEnter={e => { if (e.pointerType === "mouse") setPreview(i); }}
-                onPointerLeave={() => setPreview(null)}>
-                <h3><button aria-pressed={active === i} onClick={() => select(i)}>
-                  <Icon />{name}<span className="mono">0{i+1}</span>
-                </button></h3>
-              </div>
-            </Reveal>;
-          })}
-        </div>
-        <div className="selected-tools arrived" key={names[current]}>
-          <Tags items={Object.values(group.items)[current]} />
-        </div>
+        {compact ? <SkillTools id="current-tools" open={expanded} items={tools[current]} /> :
+          <div key={group.title} className="skill-list" onPointerLeave={() => setPreview(null)}>
+            {names.map((name, i) => {
+              const Icon = group.icons[i] ?? Braces;
+              const open = expanded && active === i;
+              return <Reveal key={name} className={current === i ? "skill highlighted" : "skill"}>
+                <div onPointerMove={e => { if (e.pointerType === "mouse") setPreview(i); }}>
+                  <h3><button aria-expanded={open} aria-controls={"skill-tools-" + i} onClick={() => select(i, !open)}>
+                    <Icon />{name}<span className="mono">0{i+1}</span><ChevronDown className="skill-chevron" />
+                  </button></h3>
+                  <SkillTools id={"skill-tools-" + i} open={open} items={tools[i]} />
+                </div>
+              </Reveal>;
+            })}
+          </div>}
+        {!compact && (!expanded || current !== active) && <div className="selected-tools arrived" key={names[current]}>
+          <Tags items={tools[current]} />
+        </div>}
       </div>
     </section>
   );
