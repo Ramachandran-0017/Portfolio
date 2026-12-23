@@ -13,12 +13,17 @@ const topics: Topic[] = [
   },
   {
     examples: ["what projects built portfolio", "show work", "project examples", "applications made"],
-    text: "Start with Portfolio AI for local text classification or the Employee Management System for Java and React. The frontend projects include a watch store, a game landing page and an AC services site.",
+    text: "Try DocuMind AI for document search with source citations or SeatSync for real-time ticket booking. Both have live demos. You can also explore Portfolio AI, the Employee Management System and three frontend sites.",
     label: "All projects", href: "#projects",
   },
   {
+    examples: ["FastAPI", "Python projects", "Python API", "FastAPI projects", "live demos", "Docker projects"],
+    text: "DocuMind AI and SeatSync both use Python, FastAPI, PostgreSQL and Docker. DocuMind searches documents with Qdrant. SeatSync uses Redis and WebSockets for real-time ticket booking.",
+    label: "Explore both projects", href: "#projects",
+  },
+  {
     examples: ["skills", "languages programming", "tech stack technologies tools", "frameworks databases", "backend frontend"],
-    text: "He uses Python, scikit-learn and PyTorch for machine learning, Java and Spring Boot for backend services, React and TypeScript for the web, and Flutter for mobile.",
+    text: "He uses Python, scikit-learn and PyTorch for machine learning, FastAPI and Spring Boot for backend services, React and TypeScript for the web, and Flutter for mobile.",
     label: "View skills", href: "#skills",
   },
   {
@@ -28,12 +33,12 @@ const topics: Topic[] = [
   },
   {
     examples: ["learning goals", "learning next", "MLOps", ...Object.values(learningGoals).flat()],
-    text: "His learning goals include evaluating models, working with vector databases and deploying AI services with FastAPI and Docker.",
+    text: "His learning goals include evaluating language models, tool calling, model serving and monitoring.",
     label: "Explore skills", href: "#skills",
   },
   {
     examples: ["work experience", "internship intern", "where worked companies", "mobile development flutter android",
-      "Hackwit", "Zidio", "Zidio Development", "Java full stack developer intern", "remote internship"],
+      "Hackwit", "Zidio", "Zidio Development", "Python full stack developer intern", "remote internship"],
     text: work.map(item => item.date + " — " + item.title + " at " + item.organization + "." +
       (item.description ? " " + item.description : "")).join(" "),
     label: "View experience", href: "#experience",
@@ -72,7 +77,7 @@ const topics: Topic[] = [
   },
   ...projects.map(project => ({
     examples: [project.title, project.technologies.join(" "), ...project.queries],
-    text: project.category === "AI/ML"
+    text: project.assistant
       ? "Portfolio AI runs in your browser. It compares your question with example questions using TF-IDF and cosine similarity, then shows the closest matching answer from the portfolio."
       : project.title + " — " + project.description,
     label: project.demo ? "Live demo" : project.github ? "View on GitHub" : "See projects",
@@ -146,7 +151,7 @@ export function Assistant({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
         </div>
         <p>Ask about Ramachandran’s work. Questions stay in your browser and match answers from this portfolio.</p>
         <div className="suggestions">
-          {["What are his AI skills?", "Which project uses Spring Boot?", "What’s his experience?", "How can I contact him?"].map(q =>
+          {["What is DocuMind AI?", "How does SeatSync work?", "What are his AI skills?", "How can I contact him?"].map(q =>
             <button key={q} onClick={() => ask(q)}>{q}</button>)}
         </div>
         <div aria-live="polite">

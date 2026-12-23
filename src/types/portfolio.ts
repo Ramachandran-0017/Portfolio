@@ -8,7 +8,8 @@ export type Project = {
   category: "Full Stack" | "Frontend" | "Java" | "AI/ML";
   github?: string;
   demo?: string;
-  accent: "blue" | "cyan" | "violet" | "emerald" | "amber";
+  assistant?: boolean;
+  accent: "blue" | "cyan" | "violet" | "emerald" | "amber" | "indigo" | "coral";
 };
 
 export type TimelineItem = {

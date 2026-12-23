@@ -3,7 +3,7 @@ import type { Project, TimelineItem } from "../types/portfolio";
 export const profile = {
   name: "Ramachandran G",
   location: "Chennai, India",
-  email: "rahulda053@gmail.com",
+  email: "ramachandrang0011@gmail.com",
   github: "https://github.com/Ramachandran-0017",
   linkedin: "https://www.linkedin.com/in/ramachandran-g-618b37251",
   resume: import.meta.env.BASE_URL + "resume.pdf",
@@ -11,31 +11,56 @@ export const profile = {
 
 export const aiSkills = {
   "Python & data": ["Python", "NumPy", "pandas", "SQL"],
-  "Machine learning": ["scikit-learn", "PyTorch", "Nearest neighbors", "Text classification"],
-  "Generative AI": ["LLM APIs", "Embeddings", "Retrieval-augmented generation (RAG)"],
-  "Natural language processing": ["Text preprocessing", "Tokenization", "TF-IDF"],
-  "Search & retrieval": ["Vector normalization", "Cosine similarity", "Relevance thresholds"],
+  "Machine learning": ["scikit-learn", "PyTorch", "SVM", "MLflow", "Model evaluation"],
+  "Generative AI": ["LLM APIs", "LangChain", "Hugging Face embeddings", "RAG", "Prompt engineering"],
+  "Natural language processing": ["OCR", "Text classification", "Tokenization", "TF-IDF"],
+  "Search & retrieval": ["Qdrant", "pgvector", "Cosine similarity", "Recall@3"],
 };
 
 export const learningGoals = {
-  "Model evaluation": ["Precision & recall", "Retrieval evaluation", "LLM evaluation"],
-  "AI applications": ["Prompt engineering", "Vector databases", "Tool calling"],
-  "Deployment & MLOps": ["FastAPI", "Docker", "Model serving", "Monitoring"],
+  "Model evaluation": ["LLM evaluation"],
+  "AI applications": ["Tool calling"],
+  "Deployment & MLOps": ["Model serving", "Monitoring"],
 };
 
 export const skills = {
   "Languages": ["Python", "Java", "JavaScript", "TypeScript", "SQL"],
   "Frontend": ["React", "HTML5", "CSS3", "Bootstrap", "Motion"],
-  "Backend": ["Spring Boot", "RESTful APIs"],
-  "Databases": ["PostgreSQL", "MySQL", "SQL"],
-  "Tools & Practices": ["Git", "GitHub", "Postman", "Agile / Scrum basics"],
+  "Backend": ["FastAPI", "REST APIs", "WebSockets", "JWT", "Spring Boot"],
+  "Databases": ["PostgreSQL", "Redis", "MySQL", "SQLAlchemy"],
+  "Tools & Practices": ["Git", "GitHub Actions", "Docker", "Postman", "pytest", "Playwright", "Locust"],
   "Mobile": ["Flutter", "Android Application Development"],
   "3D graphics": ["Three.js", "GLSL", "WebGL"],
 };
 
 export const projects: Project[] = [
   {
+    title: "DocuMind AI",
+    queries: ["DocuMind", "document search", "AI project", "RAG project", "document processing", "OCR", "source citations", "Qdrant", "MiniLM", "document classification"],
+    description: "DocuMind uses OCR and retrieval-augmented generation (RAG) to answer questions about documents with source citations.",
+    problem: "On eight synthetic questions, MiniLM and Qdrant raised Recall@3 from 75% with keyword search to 100%.",
+    features: ["Five file formats", "Eight document classes", "JWT authentication", "26 backend tests"],
+    technologies: ["Python", "FastAPI", "React", "TypeScript", "PostgreSQL", "scikit-learn", "Qdrant", "Docker"],
+    category: "AI/ML",
+    github: profile.github + "/DocuMind-AI",
+    demo: "https://documind-ai-kohl.vercel.app/",
+    accent: "indigo",
+  },
+  {
+    title: "SeatSync",
+    queries: ["ticket booking", "seat reservation", "movie tickets", "event booking", "double booking", "seat locks", "WebSockets", "Redis", "Seat Sync"],
+    description: "Book movie and event tickets in multiple languages. Seats update in real time and stay on hold for five minutes at checkout.",
+    problem: "PostgreSQL row locks prevented double bookings. In a local test, only one of 100 simultaneous requests for the same seat succeeded.",
+    features: ["Live seat selection", "Simulated payments", "Downloadable tickets", "Booking cancellations"],
+    technologies: ["Python", "FastAPI", "React", "TypeScript", "PostgreSQL", "Redis", "WebSockets", "Docker"],
+    category: "Full Stack",
+    github: profile.github + "/SeatSync",
+    demo: "https://ramachandran-0017.github.io/SeatSync/",
+    accent: "coral",
+  },
+  {
     title: "Portfolio AI",
+    assistant: true,
     queries: ["AI project built", "AI assistant chatbot", "artificial intelligence machine learning", "how does this work"],
     description: "An assistant that answers questions about my work directly in your browser. Try asking which project uses Spring Boot.",
     problem: "I wanted visitors to find a specific project or skill without having to read through my entire résumé.",
@@ -104,16 +129,17 @@ export const projects: Project[] = [
 export const work: TimelineItem[] = [
   {
     date: "Aug 2026 – Oct 2026",
-    title: "Java Full Stack Developer Intern",
+    title: "Python Full Stack Developer Intern",
     organization: "Zidio Development (Remote)",
+    description: "Built REST APIs and SQL queries for a React app.",
   },
   {
     date: "Jan 2023 – Feb 2024",
     title: "Flutter Developer Intern",
     organization: "Hackwit Technologies Pvt Ltd — Chennai",
     description:
-      "Built a Flutter sports store, integrated REST APIs for authentication and live data, and tested the app on Android devices.",
-    tags: ["Flutter", "REST APIs", "UI/UX", "Android", "Integration"],
+      "Integrated sign-in and live data into a Flutter shopping app and tested it on Android.",
+    tags: ["Flutter", "REST APIs", "Android"],
   },
 ];
 
@@ -129,7 +155,7 @@ export const education: TimelineItem[] = [
 ];
 
 export const certifications = [
-  "Java Full Stack Development — Code 99 IT Academy",
+  "Python Full Stack Development — Code 99 IT Academy",
   "Android Application Development using Flutter — September 2023",
 ];
 

@@ -52,13 +52,15 @@ function Tags({ items }: { items: string[] }) {
     <span key={item} style={{ animationDelay: (80 + i * 50) + "ms" }}>{item}</span>)}</div>;
 }
 
-function ProjectArt({ accent }: { accent: string }) {
+function ProjectArt({ accent }: { accent: Project["accent"] }) {
   return (
     <svg viewBox="-80 -60 160 120" className={"drawing " + accent} aria-hidden="true" fill="none" stroke="currentColor">
       <g>
         {Array.from({ length: 30 }, (_, i) => {
           const angle = i * Math.PI / 30;
           const trace = { pathLength: 1, style: { animationDelay: i*14 + "ms" } };
+          if (accent === "indigo") return <path key={i} {...trace} d={`M-62 ${i*2-24} C-26 ${i*2-85} 18 ${75-i*2} 62 ${i*2-24}`} />;
+          if (accent === "coral") return <path key={i} {...trace} d={`M${-70+i} ${i*2-50} Q0 ${i+25} ${70-i} ${i*2-50}`} />;
           if (accent === "cyan") return <rect key={i} {...trace} x="-30" y={-45 + i*1.6} width="60" height="40" rx="6" transform="skewX(-30)" />;
           if (accent === "violet") return <circle key={i} {...trace} cx={Math.sin(angle)*19 - 7} cy={Math.cos(angle)*15} r={36 - i*.25} />;
           if (accent === "emerald") return <path key={i} {...trace} d={`M-79 40 Q-40 ${46-i*6} 0 ${-42+i*2} T79 20`} />;
@@ -95,7 +97,7 @@ function ProjectDetails({ project, ask, position }: {
       <Tags items={project.technologies} />
       <div className="project-actions">
         <div className="project-links">
-          {project.category === "AI/ML" && <button onClick={ask}><Sparkles /> Ask my AI</button>}
+          {project.assistant && <button onClick={ask}><Sparkles /> Ask my AI</button>}
           {project.demo && <a href={project.demo} target="_blank" rel="noreferrer">Live demo <ArrowUpRight /></a>}
           {project.github && <a href={project.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight /></a>}
         </div>

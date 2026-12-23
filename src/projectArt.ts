@@ -3,6 +3,8 @@ import type { Project } from "./types/portfolio";
 const { cos, sin, PI } = Math;
 const tau = PI * 2;
 const palette = {
+  indigo: ["#43ebff", "#788bff", "#da81ff"],
+  coral: ["#ff916a", "#ff6fa9", "#af82ff"],
   blue: ["#39eaff", "#5683ff", "#c379ff"],
   cyan: ["#4e85ff", "#49e8ff", "#62ffd9"],
   violet: ["#888aff", "#bc70ff", "#ff9dd8"],
@@ -14,6 +16,16 @@ const palette = {
 // each strand, and v selects a strand across the width of the surface.
 type Curve = (u: number, v: number, time: number) => [number, number];
 const curves: Record<Project["accent"], Curve> = {
+  indigo(u,v,t) {
+    // A stack of pages that curls as a ripple crosses it.
+    const x = (u-.5)*320, phase = u*tau + t*.65;
+    return [x + 20*sin(phase + v*2), (v-.5)*90 + 53*sin(phase - v*3) + 10*cos(phase*2)];
+  },
+  coral(u,v,t) {
+    // Concentric rows of an amphitheatre.
+    const angle = (u-.5)*2.5, radius = 54 + v*130;
+    return [radius*sin(angle), radius*(.86*cos(angle)-.65) + v*65 - 36 + 9*sin(4*angle + v*5 - t)];
+  },
   blue(u,v,t) {
     const a = u * tau;
     const twist = 3*a + t*.56;
@@ -94,6 +106,7 @@ function scene(accent: Project["accent"]) {
 }
 
 export const projectScenes = {
+  indigo: scene("indigo"), coral: scene("coral"),
   blue: scene("blue"), cyan: scene("cyan"), violet: scene("violet"),
   emerald: scene("emerald"), amber: scene("amber"),
 };

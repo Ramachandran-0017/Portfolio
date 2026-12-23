@@ -244,7 +244,7 @@ h3 { font-size: clamp(24px,2.2vw,35px) }
 .project-head,.project-links,.filters,.tags,li,.text-link,.skill h3,.assistant-head,.assistant form,.suggestions {
   display: flex; align-items: center;
 }
-.project-head { justify-content: space-between; gap: 25px; flex-wrap: wrap; align-items: end; margin-bottom: 50px }
+.project-head { justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: end; margin-bottom: 32px }
 .filters { flex-wrap: wrap; gap: 4px }
 .filters button,.suggestions button { padding: 8px 16px; min-height: 44px; border-radius: 25px; color: var(--muted); font-size: 14px; font-weight: 500; border: 1px solid transparent }
 .filters button { position: relative; isolation: isolate }
@@ -255,8 +255,8 @@ h3 { font-size: clamp(24px,2.2vw,35px) }
 .project-list { align-self: start }
 .project-list { border-bottom: 1px solid var(--border) }
 .project {
-  display: grid; width: 100%; align-items: center; grid-template-columns: clamp(50px,8dvh,86px) 1fr auto;
-  gap: 16px; text-align: left; border-top: 1px solid var(--border); padding: clamp(8px,1.4dvh,18px) 6px;
+  display: grid; width: 100%; align-items: center; grid-template-columns: clamp(46px,6.5dvh,80px) 1fr auto;
+  gap: 12px; text-align: left; border-top: 1px solid var(--border); padding: clamp(6px,.9dvh,14px) 6px;
   font: 600 clamp(17px,1.5vw,24px)/1.2 var(--heading); letter-spacing: -.025em; color: var(--muted);
 }
 .project[aria-pressed=true] {
@@ -267,6 +267,8 @@ h3 { font-size: clamp(24px,2.2vw,35px) }
 .project[aria-pressed=true] > svg:last-child { opacity: 1 }
 .drawing { width: 100%; height: auto; stroke-width: .8; border-radius: 12px; background: radial-gradient(ellipse, currentColor -340%, #070917 84%) }
 .drawing.blue { color: #91acff }
+.drawing.indigo { color: #aa9aff }
+.drawing.coral { color: #ff91ae }
 .drawing.violet { color: #b995ff }
 .drawing.cyan { color: #5edafa }
 .drawing.amber { color: #fcc492 }
@@ -320,6 +322,7 @@ li svg { width: 16px; color: var(--accent); margin-top: 2px }
 .entry p,.entry .tags { margin-top: 12px }
 .entry strong { font-weight: 500; color: var(--muted) }
 #contact p { max-width: 35ch }
+#contact .text-link { overflow-wrap: anywhere }
 #contact form { display: grid; grid-template-columns: repeat(2,1fr); gap: 20px }
 #contact form > :nth-child(n+3) { grid-column: 1 / -1 }
 .contact-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px }
@@ -709,13 +712,15 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
 #projects,#skills,#experience {
   margin-block: 0;
   align-items: start;
-  padding-top: max(12px, (100dvh - var(--head) - var(--foot) - clamp(460px,63dvh,610px)) / 2);
+  padding-top: max(12px, (100dvh - var(--head) - var(--foot) - 560px) / 2);
 }
+#skills { padding-top: max(12px, (100dvh - var(--head) - var(--foot) - clamp(460px,63dvh,610px)) / 2) }
 .brain-caption .icon:hover { transform: none; color: var(--accent) }
 @media (max-width: 57em) {
-  #skills,#experience {
+  #skills {
     padding-top: max(4px, (100dvh - var(--head) - var(--foot) - 600px) / 2);
   }
+  #experience { padding-top: max(4px, (100dvh - var(--head) - var(--foot) - 660px) / 2) }
   .timeline { padding-left: 22px }
   .entry::before { left: -20px }
   .entry + .entry { margin-top: 12px }
@@ -858,6 +863,7 @@ footer > a:last-child:hover::after { transform: scaleX(1) }
   #about .bio > :not(.text-link) { grid-column: 2 }
   #about .text-link { font-size: 13px }
   .entry .mono { display: block; line-height: 14px }
+  .entry p { margin-top: 2px }
   .entry::before { top: 4px }
   .entry h3 { margin-block: 2px }
   .entry + .entry { margin-top: 4px }
